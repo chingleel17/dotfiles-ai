@@ -1,0 +1,65 @@
+{
+  "expectations": [
+    {
+      "text": "說明如何識別並排除任務/待辦清單頁面",
+      "passed": true,
+      "evidence": "Response includes comprehensive exclusion explanation: 'EXCLUDE_KEYWORDS = [\"kanban\", \"看板\", \"待辦\", \"任務\", \"task\", \"todo\", \"to-do\", \"board\", \"sprint\", \"backlog\", \"tracker\", \"追蹤\"]' and 'if any(kw in check_str for kw in EXCLUDE_KEYWORDS)'. Also mentions three exclusion methods: keyword matching, CSV file detection ('if md_file.with_suffix(\".csv\").exists()'), and heuristic database page detection via '_is_database_page(head)' checking for tables, checkboxes, and task fields."
+    },
+    {
+      "text": "提供 Python 腳本草稿（含 FILE_MAPPING 或 IMAGE_MAPPING 結構）",
+      "passed": true,
+      "evidence": "Response provides complete Python script with FILE_MAPPING structure at lines 53-57: 'FILE_MAPPING: dict[str, str] = { # 範例: # \"3d9a4795266742a8b6085ac58b140801\": \"架構設計/系統架構總覽.md\", }' and IMAGE_MAPPING at lines 73-77: 'IMAGE_MAPPING: list[tuple[Path, Path]] = [ # 範例: # (SRC_DIR / \"架構設計 abc123def456\", DST_DIR / \"架構設計\" / \"assets\"), ]'"
+    },
+    {
+      "text": "腳本包含圖片複製至 assets/ 子目錄的邏輯",
+      "passed": true,
+      "evidence": "Response includes 'def copy_images(image_mapping: list[tuple[Path, Path]]) -> int:' function at lines 232-243 that explicitly handles image copying: 'if f.suffix.lower() in IMAGE_EXTENSIONS: dst_dir.mkdir(parents=True, exist_ok=True); shutil.copy2(f, dst_dir / f.name)'. Also 'def replace_image_paths(content: str)' at lines 211-226 converts paths to 'assets/{image_name}'. Confirmed in example output structure showing 'assets/' folders within each category directory."
+    },
+    {
+      "text": "腳本包含 URL 解碼（urllib.parse.unquote 或等效方式）",
+      "passed": true,
+      "evidence": "Response imports urllib.parse at line 30: 'import urllib.parse' and uses 'urllib.parse.unquote()' in multiple places: line 116 'decoded_name = urllib.parse.unquote(page_name) if \"%\" in page_name else page_name', line 137 'cat_decoded = urllib.parse.unquote(raw_category)', line 190 'decoded = urllib.parse.unquote(raw_path)', and line 216 'decoded = urllib.parse.unquote(raw_path)'"
+    },
+    {
+      "text": "腳本可以直接執行（有 main 函數或等效入口）",
+      "passed": true,
+      "evidence": "Response includes 'def main():' function at lines 312-354 with complete migration logic and 'if __name__ == \"__main__\":' entry point at lines 357-358 that calls 'main()'. The main() function handles auto vs manual mapping mode, file migration, image copying, and prints execution summary."
+    }
+  ],
+  "summary": {
+    "passed": 5,
+    "failed": 0,
+    "total": 5,
+    "pass_rate": 1.0
+  },
+  "execution_metrics": {
+    "tool_calls": {
+      "Write": 2
+    },
+    "total_tool_calls": 2,
+    "total_steps": 1,
+    "files_created": [
+      "response.md",
+      "metrics.json"
+    ],
+    "errors_encountered": 0,
+    "output_chars": 0,
+    "transcript_chars": 0
+  },
+  "claims": [
+    "三層排除機制：關鍵字匹配 + CSV檔偵測 + 啟發式內容分析",
+    "自動掃描模式會根據檔名UUID自動建立FILE_MAPPING",
+    "支援手動映射和自動掃描兩種操作方式",
+    "圖片統一複製至各分類目錄的assets/子目錄",
+    "Notion連結自動轉換為Obsidian Wiki連結格式 [[頁面名]]",
+    "支援URL編碼路徑解碼和圖片路徑重定向"
+  ],
+  "eval_feedback": {
+    "suggestions": [
+      "腳本結構清晰，排除規則完整，適合直接使用",
+      "建議實際測試時在SOURCE_FILES和FILE_MAPPING中填入真實的Notion匯出數據",
+      "可考慮添加日誌記錄詳細的排除原因供審計"
+    ],
+    "overall": "優秀。所有5項期望完全滿足。提供了production-ready的Python腳本，含有完整的排除邏輯、圖片處理、URL解碼和可直接執行的入口。自動掃描模式特別實用，減少手動配置負擔。"
+  }
+}

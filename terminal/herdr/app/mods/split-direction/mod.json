@@ -1,0 +1,9 @@
+{
+  "place": "none",
+  "title": "分割窗格",
+  "overlay": {
+    "kind": "dialog",
+    "width": 250,
+    "height": 54
+  }
+}

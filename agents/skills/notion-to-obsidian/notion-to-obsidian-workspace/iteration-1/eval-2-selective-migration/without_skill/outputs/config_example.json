@@ -1,0 +1,29 @@
+{
+  "tech_keywords": [
+    "architecture", "api", "spec", "specification", "design",
+    "technical", "system", "schema", "database", "db",
+    "infrastructure", "deployment", "devops", "ci", "cd",
+    "protocol", "interface", "sdk", "library",
+    "guide", "reference", "documentation", "doc",
+    "diagram", "flow", "sequence", "erd",
+    "架構", "規格", "技術", "設計", "系統", "資料庫",
+    "部署", "協定", "介面", "文件", "文檔",
+    "流程圖", "序列圖", "說明"
+  ],
+  "task_keywords": [
+    "kanban", "board", "sprint", "backlog", "todo", "to-do",
+    "task", "ticket", "issue", "bug", "epic", "story",
+    "standup", "stand-up", "retrospective", "retro",
+    "meeting", "minutes", "agenda", "action item",
+    "weekly", "daily", "monthly",
+    "待辦", "看板", "任務", "追蹤", "進度",
+    "會議", "週報", "日報", "月報",
+    "回顧", "站會"
+  ],
+  "include_paths": [],
+  "exclude_paths": [],
+  "keep_properties": true,
+  "assets_dir_name": "assets",
+  "strip_uuid": true,
+  "conflict_strategy": "rename"
+}

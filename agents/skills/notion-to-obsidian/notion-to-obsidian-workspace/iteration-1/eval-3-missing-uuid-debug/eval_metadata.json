@@ -1,0 +1,11 @@
+{
+  "eval_id": 3,
+  "eval_name": "missing-uuid-debug",
+  "prompt": "我跑完遷移腳本了，大部分 wiki link 都正確，但有幾個頁面的連結還是 Markdown 格式 [文字](路徑.md)，沒有被轉換成 [[]] 格式，我懷疑是那些頁面的 UUID 沒有在 FILE_MAPPING 裡面。我要怎麼找到那些遺漏的 UUID 然後補上去？",
+  "assertions": [
+    "提供找出未轉換連結的方法（grep pattern 或 Python 腳本）",
+    "說明如何從 Markdown 連結路徑中提取 UUID（從路徑末尾的 32 字元 hex）",
+    "說明如何將遺漏的 UUID 加入 FILE_MAPPING",
+    "提供可執行的命令或程式碼片段（不只是文字描述）"
+  ]
+}

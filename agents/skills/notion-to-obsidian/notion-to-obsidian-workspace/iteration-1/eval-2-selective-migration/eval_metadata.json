@@ -1,0 +1,12 @@
+{
+  "eval_id": 2,
+  "eval_name": "selective-migration",
+  "prompt": "我有一份 Notion 匯出的文件，裡面有些頁面是技術文件（架構、API 規格），有些是任務追蹤（kanban、待辦清單）。我只想把技術文件遷移到 Obsidian，任務那些不要。另外圖片都散在各子目錄裡，我希望每個分類目錄下都有自己的 assets 資料夾。你能幫我寫一個遷移腳本嗎？",
+  "assertions": [
+    "說明如何識別並排除任務/待辦清單頁面",
+    "提供 Python 腳本草稿（含 FILE_MAPPING 或 IMAGE_MAPPING 結構）",
+    "腳本包含圖片複製至 assets/ 子目錄的邏輯",
+    "腳本包含 URL 解碼（urllib.parse.unquote 或等效方式）",
+    "腳本可以直接執行（有 main 函數或等效入口）"
+  ]
+}

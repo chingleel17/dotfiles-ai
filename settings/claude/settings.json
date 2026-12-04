@@ -1,0 +1,139 @@
+{
+  "permissions": {
+    "allow": [
+      "Skill(claude-api)",
+      "Skill(openspec-propose)",
+      "WebFetch(domain:api.anthropic.com)",
+      "WebFetch(domain:opencode.ai)",
+      "WebFetch(domain:developers.openai.com)",
+      "WebFetch(domain:docs.github.com)",
+      "mcp__codegraph__*",
+      "Bash(herdr *)",
+      "PowerShell(herdr *)",
+      "Bash(herdr.exe *)",
+      "PowerShell(herdr.exe *)",
+      "Bash(herdr agent *)",
+      "PowerShell(herdr agent *)",
+      "Bash(hc *)",
+      "PowerShell(hc *)",
+      "Bash(hc.exe *)",
+      "PowerShell(hc.exe *)",
+      "PowerShell(hc read *)",
+      "Bash(git add *)",
+      "PowerShell(git add *)",
+      "Bash(git status *)",
+      "PowerShell(git status *)",
+      "Bash(git diff *)",
+      "PowerShell(git diff *)",
+      "Bash(git log *)",
+      "PowerShell(git log *)",
+      "Bash(git branch *)",
+      "PowerShell(git branch *)",
+      "Bash(git show *)",
+      "PowerShell(git show *)",
+      "Bash(openspec *)",
+      "PowerShell(openspec *)",
+      "PowerShell(openspec validate *)",
+      "PowerShell(openspec list *)",
+      "PowerShell(openspec *)",
+      "PowerShell(openspec instructions *)",
+      "Bash(obsidian files *)",
+      "PowerShell(qmd status *)",
+      "Bash(qmd status *)",
+      "PowerShell(obsidian files *)",
+      "Bash(python ~/.claude/skills/codereview/scripts/scan_diff.py --scope staged --format markdown)",
+      "PowerShell(python ~/.claude/skills/codereview/scripts/scan_diff.py --scope staged --format markdown)",
+      "Bash(python ~/.claude/skills/obsidian-cli/scripts/check_access.py --show-config)",
+      "PowerShell(python ~/.claude/skills/obsidian-cli/scripts/check_access.py --show-config)",
+      "Bash(~/.claude/statusline-command.sh)",
+      "PowerShell(php -l *)",
+      "mcp__claude_ai_Claude_Docs__update",
+      "mcp__claude_ai_Claude_Docs__read",
+      "mcp__claude-artifacts__create_from_type",
+      "mcp__claude_ai_Claude_Docs__guide",
+    ],
+    "defaultMode": "acceptEdits"
+  },
+  "hooks": {
+    "SessionStart": [
+      { "hooks": [{ "type": "command", "command": "node \"$HOME/.claude/hooks/herdr-claude-mode.mjs\"", "timeout": 5 }] }
+    ],
+    "UserPromptSubmit": [
+      { "hooks": [{ "type": "command", "command": "node \"$HOME/.claude/hooks/herdr-claude-mode.mjs\"", "timeout": 5 }] }
+    ],
+    "Stop": [
+      { "hooks": [{ "type": "command", "command": "node \"$HOME/.claude/hooks/herdr-claude-mode.mjs\"", "timeout": 5 }] }
+    ],
+    "SessionEnd": [
+      { "hooks": [{ "type": "command", "command": "node \"$HOME/.claude/hooks/herdr-claude-mode.mjs\"", "timeout": 5 }] }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Read|Grep|Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$HOME/.claude/hooks/protect-dotenv.mjs\"",
+            "timeout": 5,
+            "onFailure": "block"
+          }
+        ]
+      },
+      {
+        "matcher": "Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$HOME/.claude/hooks/block-herdr-server-stop.mjs\"",
+            "timeout": 5
+          }
+        ]
+      },
+      {
+        "matcher": "Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$(git rev-parse --show-toplevel)/agents/hooks/protect-destructive-paths.js\"",
+            "timeout": 5,
+            "statusMessage": "Checking destructive delete commands..."
+          }
+        ]
+      },
+      {
+        "matcher": "Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"C:\\Users\\User\\.claude\\hooks\\block-test-commands.mjs\"",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  },
+  "model": "opus",
+  "effortLevel": "medium",
+  "modelSettings": {
+    "claude-opus-5-5": {
+      "effortLevel": "medium"
+    }
+  },
+  "enableWorkflows": true,
+  "statusLine": {
+    "type": "command",
+    "command": "~/.claude/statusline-command.sh"
+  },
+  "enabledPlugins": {
+    "rust-analyzer-lsp@claude-plugins-official": true
+  },
+  "language": "繁體中文",
+  "autoUpdatesChannel": "latest",
+  "tui": "fullscreen",
+  "editorMode": "normal",
+  "preferredNotifChannel": "auto",
+  "remoteControlAtStartup": false,
+  "agentPushNotifEnabled": false,
+  "alwaysThinkingEnabled": false,
+  "useAutoModeDuringPlan": false
+}

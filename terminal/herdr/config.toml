@@ -1,0 +1,32 @@
+onboarding = false
+
+[terminal]
+default_shell = "pwsh.exe"
+
+[ui]
+pane_borders = true
+pane_gaps = false
+pane_scrollbars = false
+
+agent_panel_sort = "priority"
+show_agent_labels_on_pane_borders = false
+
+[keys]
+split_vertical = ["prefix+v", "prefix+right"]
+split_horizontal = ["prefix+minus", "prefix+down"]
+
+[[keys.command]]
+key = "prefix+left"
+type = "shell"
+command = 'powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%APPDATA%\herdr\split-and-swap.ps1" -PaneId "%HERDR_ACTIVE_PANE_ID%" -HerdrBin "%HERDR_BIN_PATH%" -TargetDirection left'
+description = "split pane left"
+
+[[keys.command]]
+key = "prefix+up"
+type = "shell"
+command = 'powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%APPDATA%\herdr\split-and-swap.ps1" -PaneId "%HERDR_ACTIVE_PANE_ID%" -HerdrBin "%HERDR_BIN_PATH%" -TargetDirection up'
+description = "split pane up"
+
+[theme]
+name = "dracula"
+auto_switch = false

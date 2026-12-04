@@ -1,0 +1,13 @@
+{
+    "enabled": true,
+    "fallbackModel": "github-copilot/gpt-5.6-luna",
+    "cooldownMs": 300000,
+    "patterns": [
+        "rate limit",
+        "usage limit",
+        "too many requests",
+        "quota exceeded",
+        "overloaded"
+    ],
+    "logging": true
+}

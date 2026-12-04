@@ -1,0 +1,43 @@
+{
+  "skill_name": "notion-to-obsidian",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "我剛把 Notion 的專案 wiki 整個匯出成 Markdown，現在有一個主目錄裡面大概有 15 個 .md 文件，每個檔名後面都有一串亂碼（應該是 UUID），裡面的連結全都是 URL 編碼的格式像 [功能說明](%E7%B3%BB%E7%B5%B1%E6%9E%B6%E6%A7%8B%20abc123def456789012345678901234567890.md)，我想把這些文件整理到 Obsidian 裡面用 wiki link 格式，你可以幫我規劃一下怎麼做嗎？",
+      "expected_output": "提供完整遷移計劃，說明如何分析目錄、建立 FILE_MAPPING、生成 Python 腳本，以及轉換連結格式的步驟",
+      "files": [],
+      "expectations": [
+        "回應說明 Notion 連結 URL 編碼的格式特性（%XX 或 URL encode）",
+        "提到 UUID 是識別頁面的依據（32 字元 hex）",
+        "說明目標格式為 Obsidian wiki link（[[頁面名]] 格式）",
+        "提供具體的 FILE_MAPPING 概念或資料結構說明",
+        "有明確的步驟計劃（至少提到分析目錄、建立映射、腳本轉換三個步驟）"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "我有一份 Notion 匯出的文件，裡面有些頁面是技術文件（架構、API 規格），有些是任務追蹤（kanban、待辦清單）。我只想把技術文件遷移到 Obsidian，任務那些不要。另外圖片都散在各子目錄裡，我希望每個分類目錄下都有自己的 assets 資料夾。你能幫我寫一個遷移腳本嗎？",
+      "expected_output": "引導使用者先篩選出需要遷移的頁面，說明如何設定排除條件，並生成含有 FILE_MAPPING、SOURCE_FILES、IMAGE_MAPPING 的 Python 腳本草稿",
+      "files": [],
+      "expectations": [
+        "說明如何識別並排除任務/待辦清單頁面",
+        "提供 Python 腳本草稿（含 FILE_MAPPING 或 IMAGE_MAPPING 結構）",
+        "腳本包含圖片複製至 assets/ 子目錄的邏輯",
+        "腳本包含 URL 解碼（urllib.parse.unquote 或等效方式）",
+        "腳本可以直接執行（有 main 函數或等效入口）"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "我跑完遷移腳本了，大部分 wiki link 都正確，但有幾個頁面的連結還是 Markdown 格式 [文字](路徑.md)，沒有被轉換成 [[]] 格式，我懷疑是那些頁面的 UUID 沒有在 FILE_MAPPING 裡面。我要怎麼找到那些遺漏的 UUID 然後補上去？",
+      "expected_output": "提供診斷方法：如何找出未轉換的連結（grep 或 Python 腳本），如何從路徑中提取 UUID，以及如何將遺漏項目加入 FILE_MAPPING",
+      "files": [],
+      "expectations": [
+        "提供找出未轉換連結的方法（grep pattern 或 Python 腳本）",
+        "說明如何從 Markdown 連結路徑中提取 UUID（從路徑末尾的 32 字元 hex）",
+        "說明如何將遺漏的 UUID 加入 FILE_MAPPING",
+        "提供可執行的命令或程式碼片段（不只是文字描述）"
+      ]
+    }
+  ]
+}

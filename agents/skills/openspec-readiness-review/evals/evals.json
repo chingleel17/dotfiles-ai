@@ -1,0 +1,23 @@
+{
+  "skill_name": "openspec-readiness-review",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "請 review facebook-local-crawler-client，幫我確認可不可以直接 apply；可以自己補的就直接補。",
+      "expected_output": "完整閱讀變更、找出跨文件矛盾與缺口，補齊可推導決策，嚴格驗證，僅提出真正需要使用者決定的項目。",
+      "files": ["openspec/changes/facebook-local-crawler-client"]
+    },
+    {
+      "id": 2,
+      "prompt": "這個 OpenSpec change 的 API 看起來差不多了，檢查還有沒有會讓 client 和 backend 做出不同理解的地方。",
+      "expected_output": "聚焦身份驗證、授權、冪等、batch、錯誤、版本與重試契約，將可推導缺口補入 design、specs 與 tasks。",
+      "files": []
+    },
+    {
+      "id": 3,
+      "prompt": "幫我把 add-local-worker 這個 change 整理到可直接進 apply；如果真的有產品選擇才問我。",
+      "expected_output": "主動完成可推導的規格與任務，將無法推導的產品選擇分組列出推薦選項，避免直接實作。",
+      "files": []
+    }
+  ]
+}

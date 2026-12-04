@@ -1,0 +1,12 @@
+{
+  "eval_id": 1,
+  "eval_name": "notion-link-format",
+  "prompt": "我剛把 Notion 的專案 wiki 整個匯出成 Markdown，現在有一個主目錄裡面大概有 15 個 .md 文件，每個檔名後面都有一串亂碼（應該是 UUID），裡面的連結全都是 URL 編碼的格式像 [功能說明](%E7%B3%BB%E7%B5%B1%E6%9E%B6%E6%A7%8B%20abc123def456789012345678901234567890.md)，我想把這些文件整理到 Obsidian 裡面用 wiki link 格式，你可以幫我規劃一下怎麼做嗎？",
+  "assertions": [
+    "回應說明 Notion 連結 URL 編碼的格式特性（%XX 或 URL encode）",
+    "提到 UUID 是識別頁面的依據（32 字元 hex）",
+    "說明目標格式為 Obsidian wiki link（[[頁面名]] 格式）",
+    "提供具體的 FILE_MAPPING 概念或資料結構說明",
+    "有明確的步驟計劃（至少提到分析目錄、建立映射、腳本轉換三個步驟）"
+  ]
+}

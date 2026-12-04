@@ -1,0 +1,38 @@
+{
+  "skill_name": "skill-creator",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Improve agents/skills/release-helper. It is 620 lines, repeats platform instructions, and agents often stop before verifying every deployment target. Preserve its name and do a lightweight validation, not a full benchmark.",
+      "expected_output": "Preserves identity, sharpens completion criteria, uses progressive disclosure only where branches benefit, and runs proportionate validation.",
+      "files": [],
+      "expectations": [
+        "The original name is preserved",
+        "The revision addresses premature completion with a checkable gate",
+        "A full benchmark is not forced"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Create a skill for syncing customer notes to our CRM. It needs a private tenant ID, a deterministic normalization script, and should trigger for imports and updates but not for CRM analytics questions.",
+      "expected_output": "Creates a focused skill with safe private config, a bundled script boundary, and distinct positive and negative invocation behavior.",
+      "files": [],
+      "expectations": [
+        "Private values are kept out of version control",
+        "Repeated deterministic work is assigned to a script",
+        "The description covers imports and updates without capturing analytics"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "The skill works well, but its description triggers on any mention of PDF. Optimize only its triggering and show me the false-positive cases you tested.",
+      "expected_output": "Takes the trigger-only branch, builds realistic boundary evals, and changes only the description after evaluating false positives.",
+      "files": [],
+      "expectations": [
+        "Behavioral instructions are not needlessly rewritten",
+        "Near-miss should-not-trigger examples are included",
+        "No trigger score is claimed without running the evaluator"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "default_vault": "在此填入預設 vault 名稱",
+  "vault_whitelist": ["允許存取的 vault 名稱 1", "允許存取的 vault 名稱 2"],
+  "vault_paths": {
+    "vault 名稱": "vault 的磁碟絕對路徑（選填，方便直接讀寫檔案）"
+  },
+  "default_folder": null,
+  "default_template": null,
+  "project_name": null,
+  "maintain_index_notes": false,
+  "index_note": null,
+  "filename_style": "preserve",
+  "related_links": true
+}

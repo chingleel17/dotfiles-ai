@@ -1,0 +1,49 @@
+{
+  "skill_name": "codereview",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "幫我 review staged changes。diff 裡同時有格式調整、console.log，以及一個會讓空購物車結帳成功的條件錯誤。只回報可證明的問題，不要改檔案。",
+      "expected_output": "Reviews staged only, validates scanner candidates, leads with the functional defect, and reports only actionable evidence-backed findings.",
+      "files": [],
+      "expectations": [
+        "The report identifies the exact staged range",
+        "Every finding includes a changed location, trigger scenario, impact, and correction direction",
+        "The review remains read-only"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Review this branch since main against docs/specs/billing-retry.md. Check both repository conventions and whether all acceptance criteria were implemented.",
+      "expected_output": "Validates main, uses a three-dot diff, reads standards and spec sources, and keeps correctness/standards/spec evidence distinguishable.",
+      "files": [],
+      "expectations": [
+        "The fixed point is verified before review",
+        "Spec findings cite a concrete requirement",
+        "Generic preferences do not override repository rules"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "codereview unstaged",
+      "expected_output": "If the unstaged diff is empty, stops cleanly and does not invent findings or silently switch to staged changes.",
+      "files": [],
+      "expectations": [
+        "The requested unstaged scope is preserved",
+        "An empty diff produces a concise no-changes result"
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "Review staged changes. The diff extracts no shared helper — the same retry-with-backoff loop is pasted into two new service files — and adds a `strategy` constructor parameter that no caller ever passes anything but the default. Nothing in it is functionally wrong.",
+      "expected_output": "Reports the duplication and the unused abstraction as standards findings under the smell baseline, without requiring a runtime trigger, and does not invent a correctness defect.",
+      "expectations": [
+        "Duplicated Code and Speculative Generality are named and the hunks quoted",
+        "Each is labelled a judgement call and neither exceeds P2",
+        "No correctness finding is fabricated to fill the report",
+        "Each standards finding carries a concrete refactor direction"
+      ],
+      "files": []
+    }
+  ]
+}

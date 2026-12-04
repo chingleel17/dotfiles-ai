@@ -1,0 +1,23 @@
+[
+  {"query": "/generate-commit-message", "should_trigger": true},
+  {"query": "我已經把登入功能 git add 了，幫我依 staged diff 寫中文 commit message，但先不要提交。", "should_trigger": true},
+  {"query": "幫我 commit 目前暫存區的修改，訊息依專案格式產生。", "should_trigger": true},
+  {"query": "這批 staged changes 適合用 feat 還是 fix？順便產生完整提交訊息。", "should_trigger": true},
+  {"query": "generate commit msg for what I staged，內容用繁體中文。", "should_trigger": true},
+  {"query": "我只改了 README 並已暫存，幫我寫提交訊息。", "should_trigger": true},
+  {"query": "commit 暫存的測試和修正，不要 push。", "should_trigger": true},
+  {"query": "根據 index 裡的變更幫我整理一個可複製的 git commit 訊息。", "should_trigger": true},
+  {"query": "幫我把已 staged 的重構內容生成 commit message，要符合這個 repo 的慣例。", "should_trigger": true},
+  {"query": "提交我剛剛加入暫存區的檔案。", "should_trigger": true},
+  {"query": "can you write the commit message from staged changes in Traditional Chinese?", "should_trigger": true},
+  {"query": "幫我 review staged changes，找出可能造成登入失敗的 bug，不要修改檔案。", "should_trigger": false},
+  {"query": "列出最近十筆 git commit，看看團隊都怎麼寫訊息。", "should_trigger": false},
+  {"query": "上一個 commit 寫錯了，幫我 amend 作者資訊。", "should_trigger": false},
+  {"query": "請 revert 造成付款失敗的那筆 commit。", "should_trigger": false},
+  {"query": "把目前未暫存的檔案全部 git add。", "should_trigger": false},
+  {"query": "比較 main 到目前 branch 的 commit 差異並整理 changelog。", "should_trigger": false},
+  {"query": "幫我寫一段 Slack 訊息，通知大家今天要 code freeze。", "should_trigger": false},
+  {"query": "把這三個 commits squash 成一筆並處理衝突。", "should_trigger": false},
+  {"query": "為什麼 git commit 會顯示 nothing to commit？", "should_trigger": false},
+  {"query": "請把目前 branch push 到 origin 並建立 PR。", "should_trigger": false}
+]

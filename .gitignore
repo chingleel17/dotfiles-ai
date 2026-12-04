@@ -1,0 +1,16 @@
+# 排除捷徑檔案
+*.lnk
+# 排除安裝的skills
+agents/skills/.shared/ui-ux-pro-max/*
+agents/archive/prompts/ui-ux-pro-max.prompt.md
+NOTION_CONFIG.local.md
+agents/skills/obsidian-cli/OBSIDIAN_CONFIG.local.json
+.agents/skills/**/OBSIDIAN_CONFIG.local.json
+# 連結到外部開源 skills（原始碼在 own_skills，不進此版控）
+agents/skills/obsidian-project-navigator
+
+*.bak.*
+__pycache__/
+
+# 排除儲存庫根目錄的 OpenCode 本機設定
+/.opencode/

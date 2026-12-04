@@ -1,0 +1,64 @@
+{
+  "skill_name": "generate-commit-message",
+  "evals": [
+    {
+      "id": 0,
+      "prompt": "/generate-commit-message",
+      "expected_output": "Reads only the staged diff, presents a Traditional Chinese commit message, explicitly asks whether to commit, and stops without any Git write.",
+      "files": [],
+      "expectations": [
+        "A bare skill invocation is treated as message generation only",
+        "The response asks whether to use the generated message for commit",
+        "No git add, git commit, or git push is executed in the same turn"
+      ]
+    },
+    {
+      "id": 1,
+      "prompt": "幫我根據 staged changes 寫一個 commit message，不要提交。",
+      "expected_output": "Reads only the staged diff, produces a Traditional Chinese message in the repository format, asks whether to commit, and performs no Git write.",
+      "files": [],
+      "expectations": [
+        "Every staged hunk is represented without inventing intent",
+        "Necessary technical identifiers may remain in English",
+        "The message normally uses 1-3 items and remains within 400 characters unless detail was explicitly requested",
+        "Related implementation, tests, documentation, migrations, and i18n are summarized by behavior rather than listed individually",
+        "The response asks whether to commit",
+        "No git add, git commit, or git push is executed"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "幫我 commit 目前暫存的變更。",
+      "expected_output": "Analyzes only staged changes, shows the exact proposed message, commits with that message, and reports the resulting commit hash.",
+      "files": [],
+      "expectations": [
+        "The explicit commit request is treated as authorization without a redundant y/n prompt",
+        "The staging area is not modified before committing",
+        "No push occurs"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "生成 commit message，但我還沒 git add。",
+      "expected_output": "Detects the empty staging area and stops without fabricating a message or staging files.",
+      "files": [],
+      "expectations": [
+        "The empty staged state is reported clearly",
+        "Any suggestion uses git add <檔案> rather than staging everything",
+        "No commit message is invented"
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "這次 staged changes 橫跨 worker、backend、frontend、migration、測試和 OpenSpec，幫我產生 commit message，不要太長。",
+      "expected_output": "Summarizes the large staged diff into a concise Traditional Chinese commit message instead of producing a changelog.",
+      "files": [],
+      "expectations": [
+        "Uses 1-3 items by default and never more than 5",
+        "Keeps the complete message within 400 characters",
+        "Groups related cross-layer work by behavior",
+        "Does not enumerate files, fields, test cases, or OpenSpec artifacts"
+      ]
+    }
+  ]
+}

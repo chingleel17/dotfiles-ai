@@ -1,0 +1,1325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Eval Review</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600&family=Lora:wght@400;500&display=swap" rel="stylesheet">
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" integrity="sha384-EnyY0/GSHQGSxSgMwaIPzSESbqoOLSexfnSMN2AP+39Ckmn92stwABZynq1JyzdT" crossorigin="anonymous"></script>
+  <style>
+    :root {
+      --bg: #faf9f5;
+      --surface: #ffffff;
+      --border: #e8e6dc;
+      --text: #141413;
+      --text-muted: #b0aea5;
+      --accent: #d97757;
+      --accent-hover: #c4613f;
+      --green: #788c5d;
+      --green-bg: #eef2e8;
+      --red: #c44;
+      --red-bg: #fceaea;
+      --header-bg: #141413;
+      --header-text: #faf9f5;
+      --radius: 6px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Lora', Georgia, serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ---- Header ---- */
+    .header {
+      background: var(--header-bg);
+      color: var(--header-text);
+      padding: 1rem 2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-shrink: 0;
+    }
+    .header h1 {
+      font-family: 'Poppins', sans-serif;
+      font-size: 1.25rem;
+      font-weight: 600;
+    }
+    .header .instructions {
+      font-size: 0.8rem;
+      opacity: 0.7;
+      margin-top: 0.25rem;
+    }
+    .header .progress {
+      font-size: 0.875rem;
+      opacity: 0.8;
+      text-align: right;
+    }
+
+    /* ---- Main content ---- */
+    .main {
+      flex: 1;
+      overflow-y: auto;
+      padding: 1.5rem 2rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+    }
+
+    /* ---- Sections ---- */
+    .section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      flex-shrink: 0;
+    }
+    .section-header {
+      font-family: 'Poppins', sans-serif;
+      padding: 0.75rem 1rem;
+      font-size: 0.75rem;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      border-bottom: 1px solid var(--border);
+      background: var(--bg);
+    }
+    .section-body {
+      padding: 1rem;
+    }
+
+    /* ---- Config badge ---- */
+    .config-badge {
+      display: inline-block;
+      padding: 0.2rem 0.625rem;
+      border-radius: 9999px;
+      font-family: 'Poppins', sans-serif;
+      font-size: 0.6875rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      margin-left: 0.75rem;
+      vertical-align: middle;
+    }
+    .config-badge.config-primary {
+      background: rgba(33, 150, 243, 0.12);
+      color: #1976d2;
+    }
+    .config-badge.config-baseline {
+      background: rgba(255, 193, 7, 0.15);
+      color: #f57f17;
+    }
+
+    /* ---- Prompt ---- */
+    .prompt-text {
+      white-space: pre-wrap;
+      font-size: 0.9375rem;
+      line-height: 1.6;
+    }
+
+    /* ---- Outputs ---- */
+    .output-file {
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+    .output-file + .output-file {
+      margin-top: 1rem;
+    }
+    .output-file-header {
+      padding: 0.5rem 0.75rem;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      background: var(--bg);
+      border-bottom: 1px solid var(--border);
+      font-family: 'SF Mono', SFMono-Regular, Consolas, 'Liberation Mono', Menlo, monospace;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .output-file-header .dl-btn {
+      font-size: 0.7rem;
+      color: var(--accent);
+      text-decoration: none;
+      cursor: pointer;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      font-weight: 500;
+      opacity: 0.8;
+    }
+    .output-file-header .dl-btn:hover {
+      opacity: 1;
+      text-decoration: underline;
+    }
+    .output-file-content {
+      padding: 0.75rem;
+      overflow-x: auto;
+    }
+    .output-file-content pre {
+      font-size: 0.8125rem;
+      line-height: 1.5;
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-family: 'SF Mono', SFMono-Regular, Consolas, 'Liberation Mono', Menlo, monospace;
+    }
+    .output-file-content img {
+      max-width: 100%;
+      height: auto;
+      border-radius: 4px;
+    }
+    .output-file-content iframe {
+      width: 100%;
+      height: 600px;
+      border: none;
+    }
+    .output-file-content table {
+      border-collapse: collapse;
+      font-size: 0.8125rem;
+      width: 100%;
+    }
+    .output-file-content table td,
+    .output-file-content table th {
+      border: 1px solid var(--border);
+      padding: 0.375rem 0.5rem;
+      text-align: left;
+    }
+    .output-file-content table th {
+      background: var(--bg);
+      font-weight: 600;
+    }
+    .output-file-content .download-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.5rem 1rem;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      color: var(--accent);
+      text-decoration: none;
+      font-size: 0.875rem;
+      cursor: pointer;
+    }
+    .output-file-content .download-link:hover {
+      background: var(--border);
+    }
+    .empty-state {
+      color: var(--text-muted);
+      font-style: italic;
+      padding: 2rem;
+      text-align: center;
+    }
+
+    /* ---- Feedback ---- */
+    .prev-feedback {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 0.625rem 0.75rem;
+      margin-top: 0.75rem;
+      font-size: 0.8125rem;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+    .prev-feedback-label {
+      font-size: 0.7rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 0.25rem;
+      color: var(--text-muted);
+    }
+    .feedback-textarea {
+      width: 100%;
+      min-height: 100px;
+      padding: 0.75rem;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      font-family: inherit;
+      font-size: 0.9375rem;
+      line-height: 1.5;
+      resize: vertical;
+      color: var(--text);
+    }
+    .feedback-textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+    }
+    .feedback-status {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      margin-top: 0.5rem;
+      min-height: 1.1em;
+    }
+
+    /* ---- Grades (collapsible) ---- */
+    .grades-toggle {
+      display: flex;
+      align-items: center;
+      cursor: pointer;
+      user-select: none;
+    }
+    .grades-toggle:hover {
+      color: var(--accent);
+    }
+    .grades-toggle .arrow {
+      margin-right: 0.5rem;
+      transition: transform 0.15s;
+      font-size: 0.75rem;
+    }
+    .grades-toggle .arrow.open {
+      transform: rotate(90deg);
+    }
+    .grades-content {
+      display: none;
+      margin-top: 0.75rem;
+    }
+    .grades-content.open {
+      display: block;
+    }
+    .grades-summary {
+      font-size: 0.875rem;
+      margin-bottom: 0.75rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .grade-badge {
+      display: inline-block;
+      padding: 0.125rem 0.5rem;
+      border-radius: 9999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+    .grade-pass { background: var(--green-bg); color: var(--green); }
+    .grade-fail { background: var(--red-bg); color: var(--red); }
+    .assertion-list {
+      list-style: none;
+    }
+    .assertion-item {
+      padding: 0.625rem 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.8125rem;
+    }
+    .assertion-item:last-child { border-bottom: none; }
+    .assertion-status {
+      font-weight: 600;
+      margin-right: 0.5rem;
+    }
+    .assertion-status.pass { color: var(--green); }
+    .assertion-status.fail { color: var(--red); }
+    .assertion-evidence {
+      color: var(--text-muted);
+      font-size: 0.75rem;
+      margin-top: 0.25rem;
+      padding-left: 1.5rem;
+    }
+
+    /* ---- View tabs ---- */
+    .view-tabs {
+      display: flex;
+      gap: 0;
+      padding: 0 2rem;
+      background: var(--bg);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .view-tab {
+      font-family: 'Poppins', sans-serif;
+      padding: 0.625rem 1.25rem;
+      font-size: 0.8125rem;
+      font-weight: 500;
+      cursor: pointer;
+      border: none;
+      background: none;
+      color: var(--text-muted);
+      border-bottom: 2px solid transparent;
+      transition: all 0.15s;
+    }
+    .view-tab:hover { color: var(--text); }
+    .view-tab.active {
+      color: var(--accent);
+      border-bottom-color: var(--accent);
+    }
+    .view-panel { display: none; }
+    .view-panel.active { display: flex; flex-direction: column; flex: 1; overflow: hidden; }
+
+    /* ---- Benchmark view ---- */
+    .benchmark-view {
+      padding: 1.5rem 2rem;
+      overflow-y: auto;
+      flex: 1;
+    }
+    .benchmark-table {
+      border-collapse: collapse;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      font-size: 0.8125rem;
+      width: 100%;
+      margin-bottom: 1.5rem;
+    }
+    .benchmark-table th, .benchmark-table td {
+      padding: 0.625rem 0.75rem;
+      text-align: left;
+      border: 1px solid var(--border);
+    }
+    .benchmark-table th {
+      font-family: 'Poppins', sans-serif;
+      background: var(--header-bg);
+      color: var(--header-text);
+      font-weight: 500;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .benchmark-table tr:hover { background: var(--bg); }
+    .benchmark-table tr.benchmark-row-with { background: rgba(33, 150, 243, 0.06); }
+    .benchmark-table tr.benchmark-row-without { background: rgba(255, 193, 7, 0.06); }
+    .benchmark-table tr.benchmark-row-with:hover { background: rgba(33, 150, 243, 0.12); }
+    .benchmark-table tr.benchmark-row-without:hover { background: rgba(255, 193, 7, 0.12); }
+    .benchmark-table tr.benchmark-row-avg { font-weight: 600; border-top: 2px solid var(--border); }
+    .benchmark-table tr.benchmark-row-avg.benchmark-row-with { background: rgba(33, 150, 243, 0.12); }
+    .benchmark-table tr.benchmark-row-avg.benchmark-row-without { background: rgba(255, 193, 7, 0.12); }
+    .benchmark-delta-positive { color: var(--green); font-weight: 600; }
+    .benchmark-delta-negative { color: var(--red); font-weight: 600; }
+    .benchmark-notes {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1rem;
+    }
+    .benchmark-notes h3 {
+      font-family: 'Poppins', sans-serif;
+      font-size: 0.875rem;
+      margin-bottom: 0.75rem;
+    }
+    .benchmark-notes ul {
+      list-style: disc;
+      padding-left: 1.25rem;
+    }
+    .benchmark-notes li {
+      font-size: 0.8125rem;
+      line-height: 1.6;
+      margin-bottom: 0.375rem;
+    }
+    .benchmark-empty {
+      color: var(--text-muted);
+      font-style: italic;
+      text-align: center;
+      padding: 3rem;
+    }
+
+    /* ---- Navigation ---- */
+    .nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 1rem 2rem;
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+      flex-shrink: 0;
+    }
+    .nav-btn {
+      font-family: 'Poppins', sans-serif;
+      padding: 0.5rem 1.25rem;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--surface);
+      cursor: pointer;
+      font-size: 0.875rem;
+      font-weight: 500;
+      color: var(--text);
+      transition: all 0.15s;
+    }
+    .nav-btn:hover:not(:disabled) {
+      background: var(--bg);
+      border-color: var(--text-muted);
+    }
+    .nav-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+    .done-btn {
+      font-family: 'Poppins', sans-serif;
+      padding: 0.5rem 1.5rem;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+      font-size: 0.875rem;
+      font-weight: 500;
+      transition: all 0.15s;
+    }
+    .done-btn:hover {
+      background: var(--bg);
+      border-color: var(--text-muted);
+    }
+    .done-btn.ready {
+      border: none;
+      background: var(--accent);
+      color: white;
+      font-weight: 600;
+    }
+    .done-btn.ready:hover {
+      background: var(--accent-hover);
+    }
+    /* ---- Done overlay ---- */
+    .done-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.5);
+      z-index: 100;
+      justify-content: center;
+      align-items: center;
+    }
+    .done-overlay.visible {
+      display: flex;
+    }
+    .done-card {
+      background: var(--surface);
+      border-radius: 12px;
+      padding: 2rem 3rem;
+      text-align: center;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+      max-width: 500px;
+    }
+    .done-card h2 {
+      font-size: 1.5rem;
+      margin-bottom: 0.5rem;
+    }
+    .done-card p {
+      color: var(--text-muted);
+      margin-bottom: 1.5rem;
+      line-height: 1.5;
+    }
+    .done-card .btn-row {
+      display: flex;
+      gap: 0.5rem;
+      justify-content: center;
+    }
+    .done-card button {
+      padding: 0.5rem 1.25rem;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--surface);
+      cursor: pointer;
+      font-size: 0.875rem;
+    }
+    .done-card button:hover {
+      background: var(--bg);
+    }
+    /* ---- Toast ---- */
+    .toast {
+      position: fixed;
+      bottom: 5rem;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--header-bg);
+      color: var(--header-text);
+      padding: 0.625rem 1.25rem;
+      border-radius: var(--radius);
+      font-size: 0.875rem;
+      opacity: 0;
+      transition: opacity 0.3s;
+      pointer-events: none;
+      z-index: 200;
+    }
+    .toast.visible {
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+  <div id="app" style="height:100vh; display:flex; flex-direction:column;">
+    <div class="header">
+      <div>
+        <h1>Eval Review: <span id="skill-name"></span></h1>
+        <div class="instructions">Review each output and leave feedback below. Navigate with arrow keys or buttons. When done, copy feedback and paste into Claude Code.</div>
+      </div>
+      <div class="progress" id="progress"></div>
+    </div>
+
+    <!-- View tabs (only shown when benchmark data exists) -->
+    <div class="view-tabs" id="view-tabs" style="display:none;">
+      <button class="view-tab active" onclick="switchView('outputs')">Outputs</button>
+      <button class="view-tab" onclick="switchView('benchmark')">Benchmark</button>
+    </div>
+
+    <!-- Outputs panel (qualitative review) -->
+    <div class="view-panel active" id="panel-outputs">
+    <div class="main">
+      <!-- Prompt -->
+      <div class="section">
+        <div class="section-header">Prompt <span class="config-badge" id="config-badge" style="display:none;"></span></div>
+        <div class="section-body">
+          <div class="prompt-text" id="prompt-text"></div>
+        </div>
+      </div>
+
+      <!-- Outputs -->
+      <div class="section">
+        <div class="section-header">Output</div>
+        <div class="section-body" id="outputs-body">
+          <div class="empty-state">No output files found</div>
+        </div>
+      </div>
+
+      <!-- Previous Output (collapsible) -->
+      <div class="section" id="prev-outputs-section" style="display:none;">
+        <div class="section-header">
+          <div class="grades-toggle" onclick="togglePrevOutputs()">
+            <span class="arrow" id="prev-outputs-arrow">&#9654;</span>
+            Previous Output
+          </div>
+        </div>
+        <div class="grades-content" id="prev-outputs-content"></div>
+      </div>
+
+      <!-- Grades (collapsible) -->
+      <div class="section" id="grades-section" style="display:none;">
+        <div class="section-header">
+          <div class="grades-toggle" onclick="toggleGrades()">
+            <span class="arrow" id="grades-arrow">&#9654;</span>
+            Formal Grades
+          </div>
+        </div>
+        <div class="grades-content" id="grades-content"></div>
+      </div>
+
+      <!-- Feedback -->
+      <div class="section">
+        <div class="section-header">Your Feedback</div>
+        <div class="section-body">
+          <textarea
+            class="feedback-textarea"
+            id="feedback"
+            placeholder="What do you think of this output? Any issues, suggestions, or things that look great?"
+          ></textarea>
+          <div class="feedback-status" id="feedback-status"></div>
+          <div class="prev-feedback" id="prev-feedback" style="display:none;">
+            <div class="prev-feedback-label">Previous feedback</div>
+            <div id="prev-feedback-text"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="nav" id="outputs-nav">
+      <button class="nav-btn" id="prev-btn" onclick="navigate(-1)">&#8592; Previous</button>
+      <button class="done-btn" id="done-btn" onclick="showDoneDialog()">Submit All Reviews</button>
+      <button class="nav-btn" id="next-btn" onclick="navigate(1)">Next &#8594;</button>
+    </div>
+    </div><!-- end panel-outputs -->
+
+    <!-- Benchmark panel (quantitative stats) -->
+    <div class="view-panel" id="panel-benchmark">
+      <div class="benchmark-view" id="benchmark-content">
+        <div class="benchmark-empty">No benchmark data available. Run a benchmark to see quantitative results here.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Done overlay -->
+  <div class="done-overlay" id="done-overlay">
+    <div class="done-card">
+      <h2>Review Complete</h2>
+      <p>Your feedback has been saved. Go back to your Claude Code session and tell Claude you're done reviewing.</p>
+      <div class="btn-row">
+        <button onclick="closeDoneDialog()">OK</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // ---- Embedded data (injected by generate_review.py) ----
+    const EMBEDDED_DATA = {"skill_name": "notion-to-obsidian", "runs": [{"id": "eval-1-notion-link-format-with_skill", "prompt": "\u6211\u525b\u628a Notion \u7684\u5c08\u6848 wiki \u6574\u500b\u532f\u51fa\u6210 Markdown\uff0c\u73fe\u5728\u6709\u4e00\u500b\u4e3b\u76ee\u9304\u88e1\u9762\u5927\u6982\u6709 15 \u500b .md \u6587\u4ef6\uff0c\u6bcf\u500b\u6a94\u540d\u5f8c\u9762\u90fd\u6709\u4e00\u4e32\u4e82\u78bc\uff08\u61c9\u8a72\u662f UUID\uff09\uff0c\u88e1\u9762\u7684\u9023\u7d50\u5168\u90fd\u662f URL \u7de8\u78bc\u7684\u683c\u5f0f\u50cf [\u529f\u80fd\u8aaa\u660e](%E7%B3%BB%E7%B5%B1%E6%9E%B6%E6%A7%8B%20abc123def456789012345678901234567890.md)\uff0c\u6211\u60f3\u628a\u9019\u4e9b\u6587\u4ef6\u6574\u7406\u5230 Obsidian \u88e1\u9762\u7528 wiki link \u683c\u5f0f\uff0c\u4f60\u53ef\u4ee5\u5e6b\u6211\u898f\u5283\u4e00\u4e0b\u600e\u9ebc\u505a\u55ce\uff1f", "eval_id": 1, "outputs": [{"name": "response.md", "type": "text", "content": "# Notion \u2192 Obsidian \u9077\u79fb\u898f\u5283\n\n\u4f60\u7684\u60c5\u5883\u5f88\u5178\u578b\uff1aNotion \u532f\u51fa\u7684 Markdown \u6a94\u540d\u5e36 UUID\u3001\u5167\u90e8\u9023\u7d50\u7528 URL \u7de8\u78bc\uff0c\u8981\u8f49\u6210 Obsidian \u7684 Wiki Link \u683c\u5f0f\u3002\u4ee5\u4e0b\u662f\u5b8c\u6574\u7684\u898f\u5283\u8207\u6b65\u9a5f\u3002\n\n---\n\n## \u4e00\u3001\u5148\u641e\u6e05\u695a Notion \u532f\u51fa\u7684\u683c\u5f0f\u7279\u6027\n\n### \u6a94\u540d\u683c\u5f0f\nNotion \u532f\u51fa\u7684\u6bcf\u500b `.md` \u6a94\u540d\u672b\u5c3e\u90fd\u6703\u9644\u4e00\u4e32 **32 \u5b57\u5143\u7684\u5341\u516d\u9032\u4f4d UUID**\uff0c\u7528\u7a7a\u683c\u9694\u958b\uff1a\n\n```\n\u7cfb\u7d71\u67b6\u69cb 3d9a4795266742a8b6085ac58b140801.md\n\u529f\u80fd\u8aaa\u660e a1b2c3d4e5f6789012345678901234ab.md\n```\n\n### \u9023\u7d50\u683c\u5f0f\n\u6a94\u6848\u5167\u7684\u9023\u7d50\u4f7f\u7528 **URL \u7de8\u78bc\u7684\u76f8\u5c0d\u8def\u5f91**\uff1a\n\n```markdown\n[\u529f\u80fd\u8aaa\u660e](%E7%B3%BB%E7%B5%B1%E6%9E%B6%E6%A7%8B%20abc123def456789012345678901234567890.md)\n```\n\nURL \u89e3\u78bc\u5f8c\u5176\u5be6\u662f\uff1a\n```markdown\n[\u529f\u80fd\u8aaa\u660e](\u7cfb\u7d71\u67b6\u69cb abc123def456789012345678901234567890.md)\n```\n\n### Obsidian \u76ee\u6a19\u683c\u5f0f\nObsidian \u7528 **Wiki Link**\uff0c\u4e0d\u9700\u8981\u8def\u5f91\u4e5f\u4e0d\u9700\u8981 `.md` \u5f8c\u7db4\uff1a\n\n```markdown\n[[\u7cfb\u7d71\u67b6\u69cb]]\n```\n\n---\n\n## \u4e8c\u3001\u9077\u79fb\u6b65\u9a5f\u898f\u5283\n\n### \u6b65\u9a5f 1\uff1a\u6383\u63cf\u532f\u51fa\u76ee\u9304\n\n\u5148\u628a\u532f\u51fa\u7684\u8cc7\u6599\u593e\u7d50\u69cb\u6574\u7406\u51fa\u4f86\uff0c\u6211\u9700\u8981\u77e5\u9053\uff1a\n\n1. **\u4e3b\u76ee\u9304\u8def\u5f91**\uff08\u4f8b\u5982 `D:\\NotionExport\\\u5c08\u6848Wiki`\uff09\n2. **\u6709\u54ea\u4e9b .md \u6587\u4ef6**\uff08\u7d04 15 \u500b\uff09\n3. **\u6709\u6c92\u6709\u5b50\u76ee\u9304**\uff08Notion \u532f\u51fa\u53ef\u80fd\u6709\u5de2\u72c0\u76ee\u9304\uff0c\u4e5f\u53ef\u80fd\u6709\u5716\u7247\u5b50\u76ee\u9304\uff09\n4. **\u6709\u6c92\u6709\u5716\u7247**\uff08\u5982\u679c\u6709\uff0c\u901a\u5e38\u5728\u540c\u540d\u7684\u5b50\u76ee\u9304\u4e2d\uff09\n\n> \u8acb\u4f60\u628a\u532f\u51fa\u76ee\u9304\u7684\u8def\u5f91\u544a\u8a34\u6211\uff0c\u6211\u53ef\u4ee5\u76f4\u63a5\u5e6b\u4f60\u6383\u63cf\u3002\n\n### \u6b65\u9a5f 2\uff1a\u5efa\u7acb\u6a94\u6848\u6620\u5c04\u8868\uff08FILE_MAPPING\uff09\n\n\u6838\u5fc3\u6982\u5ff5\uff1a**\u7528 UUID \u505a\u552f\u4e00\u8b58\u5225**\uff0c\u56e0\u70ba\u9023\u7d50\u76ee\u6a19\u5c31\u662f\u9760 UUID \u5c0d\u61c9\u7684\u3002\n\n\u4f8b\u5982\uff1a\n\n| UUID\uff0832 \u5b57\u5143\uff09 | \u539f\u59cb\u6a94\u540d | \u76ee\u6a19\u540d\u7a31\uff08\u53bb\u6389 UUID\uff09 |\n|---|---|---|\n| `3d9a4795266742a8b6085ac58b140801` | \u7cfb\u7d71\u67b6\u69cb 3d9a...01.md | \u7cfb\u7d71\u67b6\u69cb |\n| `a1b2c3d4e5f6789012345678901234ab` | \u529f\u80fd\u8aaa\u660e a1b2...ab.md | \u529f\u80fd\u8aaa\u660e |\n\n### \u6b65\u9a5f 3\uff1a\u8f49\u63db\u9023\u7d50\u683c\u5f0f\n\n\u8f49\u63db\u908f\u8f2f\uff1a\n\n```\n\u539f\u59cb\uff1a[\u986f\u793a\u6587\u5b57](%E7%B3%BB%E7%B5%B1%E6%9E%B6%E6%A7%8B%20<UUID>.md)\n  \u2193 URL decode\n\u4e2d\u9593\uff1a[\u986f\u793a\u6587\u5b57](\u7cfb\u7d71\u67b6\u69cb <UUID>.md)\n  \u2193 \u63d0\u53d6 UUID \u2192 \u67e5\u6620\u5c04\u8868 \u2192 \u53d6\u5f97\u76ee\u6a19\u540d\u7a31\n\u7d50\u679c\uff1a[[\u7cfb\u7d71\u67b6\u69cb]]\n      \u6216 [[\u7cfb\u7d71\u67b6\u69cb|\u986f\u793a\u6587\u5b57]]\uff08\u5982\u679c\u986f\u793a\u6587\u5b57\u8ddf\u9801\u9762\u540d\u4e0d\u540c\uff09\n```\n\n### \u6b65\u9a5f 4\uff1a\u8655\u7406\u5716\u7247\uff08\u5982\u679c\u6709\uff09\n\n- \u628a\u6240\u6709\u5716\u7247\u7d71\u4e00\u642c\u5230 `assets/` \u5b50\u76ee\u9304\n- \u5716\u7247\u9023\u7d50\u5f9e `![alt](%E5%9C%96%E7%89%87%E7%9B%AE%E9%8C%84/screenshot.png)` \u6539\u70ba `![alt](assets/screenshot.png)`\n\n### \u6b65\u9a5f 5\uff1a\u6392\u9664\u4e0d\u9700\u8981\u7684\u9801\u9762\n\n\u4ee5\u4e0b\u985e\u578b\u901a\u5e38\u4e0d\u9700\u9077\u79fb\uff1a\n- Notion Database/Table/Kanban \u7684 view \u9801\u9762\n- CSV \u532f\u51fa\u6a94\u6848\n- \u7d14\u4efb\u52d9/\u5f85\u8fa6\u6e05\u55ae\u9801\u9762\n\n### \u6b65\u9a5f 6\uff1a\u91cd\u65b0\u547d\u540d\u6a94\u6848\n\n\u628a\u6a94\u540d\u7684 UUID \u5c3e\u5df4\u53bb\u6389\uff1a\n```\n\u7cfb\u7d71\u67b6\u69cb 3d9a4795266742a8b6085ac58b140801.md  \u2192  \u7cfb\u7d71\u67b6\u69cb.md\n```\n\n---\n\n## \u4e09\u3001\u81ea\u52d5\u5316\u8173\u672c\uff08Python\uff09\n\n\u6574\u500b\u904e\u7a0b\u53ef\u4ee5\u7528\u4e00\u500b Python \u8173\u672c\u81ea\u52d5\u5b8c\u6210\uff0c\u6838\u5fc3\u908f\u8f2f\u5982\u4e0b\uff1a\n\n```python\nimport re\nimport shutil\nfrom pathlib import Path\nfrom urllib.parse import unquote\n\n# === \u8a2d\u5b9a ===\nSOURCE_DIR = Path(r\"D:\\NotionExport\\\u5c08\u6848Wiki\")  # \u6539\u6210\u4f60\u7684\u532f\u51fa\u76ee\u9304\nTARGET_DIR = Path(r\"D:\\ObsidianVault\\\u5c08\u6848Wiki\")  # \u6539\u6210\u4f60\u7684\u76ee\u6a19 vault \u76ee\u9304\nASSETS_DIR = TARGET_DIR / \"assets\"\n\n# === \u6b65\u9a5f 1\uff1a\u6383\u63cf\u4e26\u5efa\u7acb UUID \u6620\u5c04 ===\nUUID_PATTERN = re.compile(r'^(.+?)\\s+([0-9a-f]{32})$')\nFILE_MAPPING = {}  # uuid -> clean_name\uff08\u4e0d\u542b .md\uff09\n\nfor md_file in SOURCE_DIR.rglob(\"*.md\"):\n    stem = md_file.stem  # \u6a94\u540d\u4e0d\u542b .md\n    match = UUID_PATTERN.match(stem)\n    if match:\n        clean_name = match.group(1).strip()\n        uuid = match.group(2)\n        FILE_MAPPING[uuid] = clean_name\n\nprint(f\"\u627e\u5230 {len(FILE_MAPPING)} \u500b\u9801\u9762\u6620\u5c04\")\n\n# === \u6b65\u9a5f 2\uff1a\u9023\u7d50\u8f49\u63db\u51fd\u5f0f ===\nLINK_PATTERN = re.compile(r'\\[([^\\]]+)\\]\\(([^)]+)\\)')\n\ndef convert_links(content):\n    def replace_link(m):\n        display_text = m.group(1)\n        raw_target = unquote(m.group(2))  # URL \u89e3\u78bc\n\n        # \u5916\u90e8\u9023\u7d50\u4fdd\u6301\u4e0d\u8b8a\n        if raw_target.startswith(('http://', 'https://', '#')):\n            return m.group(0)\n\n        # \u5716\u7247\u9023\u7d50\u53e6\u5916\u8655\u7406\uff08\u7531 convert_images \u8ca0\u8cac\uff09\n        # \u9019\u88e1\u53ea\u8655\u7406 .md \u9023\u7d50\n        if not raw_target.endswith('.md'):\n            return m.group(0)\n\n        # \u5f9e\u8def\u5f91\u4e2d\u63d0\u53d6 UUID\n        target_stem = Path(raw_target).stem\n        target_match = UUID_PATTERN.match(target_stem)\n        if target_match:\n            uuid = target_match.group(2)\n            if uuid in FILE_MAPPING:\n                target_name = FILE_MAPPING[uuid]\n                # \u5982\u679c\u986f\u793a\u6587\u5b57\u8ddf\u76ee\u6a19\u540d\u76f8\u540c\uff0c\u7528\u7c21\u6f54\u683c\u5f0f\n                if display_text == target_name:\n                    return f'[[{target_name}]]'\n                else:\n                    return f'[[{target_name}|{display_text}]]'\n\n        return m.group(0)  # \u7121\u6cd5\u5339\u914d\u7684\u4fdd\u6301\u539f\u6a23\n\n    return LINK_PATTERN.sub(replace_link, content)\n\n# === \u6b65\u9a5f 3\uff1a\u5716\u7247\u9023\u7d50\u8f49\u63db ===\nIMAGE_PATTERN = re.compile(r'!\\[([^\\]]*)\\]\\(([^)]+)\\)')\n\ndef convert_images(content, source_file):\n    def replace_image(m):\n        alt_text = m.group(1)\n        raw_path = unquote(m.group(2))\n\n        if raw_path.startswith(('http://', 'https://')):\n            return m.group(0)  # \u5916\u90e8\u5716\u7247\u4fdd\u6301\u4e0d\u8b8a\n\n        # \u8a08\u7b97\u5716\u7247\u539f\u59cb\u7d55\u5c0d\u8def\u5f91\n        img_source = (source_file.parent / raw_path).resolve()\n        if img_source.exists():\n            img_dest = ASSETS_DIR / img_source.name\n            shutil.copy2(img_source, img_dest)\n            return f'![{alt_text}](assets/{img_source.name})'\n\n        return m.group(0)\n\n    return IMAGE_PATTERN.sub(replace_image, content)\n\n# === \u6b65\u9a5f 4\uff1a\u57f7\u884c\u9077\u79fb ===\nTARGET_DIR.mkdir(parents=True, exist_ok=True)\nASSETS_DIR.mkdir(parents=True, exist_ok=True)\n\nconverted_count = 0\nfor md_file in SOURCE_DIR.rglob(\"*.md\"):\n    stem = md_file.stem\n    match = UUID_PATTERN.match(stem)\n    if not match:\n        continue\n\n    clean_name = match.group(1).strip()\n    content = md_file.read_text(encoding='utf-8')\n\n    # \u8f49\u63db\u9023\u7d50\n    content = convert_links(content)\n    content = convert_images(content, md_file)\n\n    # \u5beb\u5165\u76ee\u6a19\n    target_file = TARGET_DIR / f\"{clean_name}.md\"\n    target_file.write_text(content, encoding='utf-8')\n    converted_count += 1\n    print(f\"  [OK] {clean_name}\")\n\nprint(f\"\\n\u5b8c\u6210\uff01\u5171\u8f49\u63db {converted_count} \u500b\u6a94\u6848\")\n```\n\n---\n\n## \u56db\u3001\u9a57\u8b49\u6e05\u55ae\n\n\u9077\u79fb\u5b8c\u6210\u5f8c\u8acb\u6aa2\u67e5\uff1a\n\n- [ ] **Wiki \u9023\u7d50\u683c\u5f0f**\uff1a\u641c\u5c0b `[[` \u78ba\u8a8d\u9023\u7d50\u90fd\u5df2\u8f49\u63db\uff0c\u4e0d\u61c9\u518d\u6709 `](` \u683c\u5f0f\u7684\u5167\u90e8\u9023\u7d50\n- [ ] **\u7121\u6b98\u7559 UUID**\uff1a\u6a94\u540d\u4e0d\u61c9\u518d\u6709 32 \u5b57\u5143\u7684 hex \u5c3e\u5df4\n- [ ] **\u5716\u7247\u53ef\u986f\u793a**\uff1a\u5728 Obsidian \u4e2d\u958b\u555f\u9801\u9762\uff0c\u78ba\u8a8d\u5716\u7247\u6b63\u5e38\u8f09\u5165\n- [ ] **\u5916\u90e8\u9023\u7d50\u4fdd\u7559**\uff1a`http://` \u548c `https://` \u958b\u982d\u7684\u9023\u7d50\u4e0d\u61c9\u88ab\u6539\u52d5\n- [ ] **\u6578\u91cf\u6838\u5c0d**\uff1a\u8f49\u63db\u7684\u6a94\u6848\u6578\u91cf\u8207\u9810\u671f\u4e00\u81f4\uff08\u7d04 15 \u500b\uff0c\u6263\u9664\u6392\u9664\u9805\uff09\n- [ ] **\u7121\u58de\u9023\u7d50**\uff1a\u5728 Obsidian \u4e2d\u7528\u300c\u672a\u89e3\u6790\u7684\u9023\u7d50\u300d\u529f\u80fd\u6aa2\u67e5\u662f\u5426\u6709\u65b7\u9023\n\n---\n\n## \u4e0b\u4e00\u6b65\n\n\u8acb\u63d0\u4f9b\u4f60\u7684 **Notion \u532f\u51fa\u76ee\u9304\u8def\u5f91**\uff0c\u6211\u5c31\u53ef\u4ee5\uff1a\n\n1. \u6383\u63cf\u76ee\u9304\u7d50\u69cb\n2. \u5217\u51fa\u6240\u6709 .md \u6a94\u6848\u548c\u5b83\u5011\u7684 UUID\n3. \u78ba\u8a8d\u54ea\u4e9b\u9700\u8981\u6392\u9664\n4. \u751f\u6210\u91dd\u5c0d\u4f60\u5be6\u969b\u6a94\u6848\u7684\u9077\u79fb\u8173\u672c\n5. \u57f7\u884c\u4e26\u9a57\u8b49\u7d50\u679c\n\n\u4f60\u6e96\u5099\u597d\u4e86\u5c31\u628a\u8def\u5f91\u8cbc\u904e\u4f86\u5427\uff01\n"}], "grading": null}, {"id": "eval-1-notion-link-format-without_skill", "prompt": "\u6211\u525b\u628a Notion \u7684\u5c08\u6848 wiki \u6574\u500b\u532f\u51fa\u6210 Markdown\uff0c\u73fe\u5728\u6709\u4e00\u500b\u4e3b\u76ee\u9304\u88e1\u9762\u5927\u6982\u6709 15 \u500b .md \u6587\u4ef6\uff0c\u6bcf\u500b\u6a94\u540d\u5f8c\u9762\u90fd\u6709\u4e00\u4e32\u4e82\u78bc\uff08\u61c9\u8a72\u662f UUID\uff09\uff0c\u88e1\u9762\u7684\u9023\u7d50\u5168\u90fd\u662f URL \u7de8\u78bc\u7684\u683c\u5f0f\u50cf [\u529f\u80fd\u8aaa\u660e](%E7%B3%BB%E7%B5%B1%E6%9E%B6%E6%A7%8B%20abc123def456789012345678901234567890.md)\uff0c\u6211\u60f3\u628a\u9019\u4e9b\u6587\u4ef6\u6574\u7406\u5230 Obsidian \u88e1\u9762\u7528 wiki link \u683c\u5f0f\uff0c\u4f60\u53ef\u4ee5\u5e6b\u6211\u898f\u5283\u4e00\u4e0b\u600e\u9ebc\u505a\u55ce\uff1f", "eval_id": 1, "outputs": [{"name": "response.md", "type": "text", "content": "# Notion Markdown \u532f\u51fa\u8f49 Obsidian Wiki Link \u683c\u5f0f \u2014 \u5b8c\u6574\u898f\u5283\n\n## \u554f\u984c\u5206\u6790\n\nNotion \u532f\u51fa\u7684 Markdown \u6709\u4e09\u500b\u6838\u5fc3\u554f\u984c\u9700\u8981\u8655\u7406\uff1a\n\n| \u554f\u984c | \u7bc4\u4f8b | \u76ee\u6a19 |\n|------|------|------|\n| \u6a94\u540d\u542b UUID \u5c3e\u78bc | `\u7cfb\u7d71\u67b6\u69cb abc123def456789012345678901234567890.md` | `\u7cfb\u7d71\u67b6\u69cb.md` |\n| \u9023\u7d50\u4f7f\u7528 URL \u7de8\u78bc | `[\u529f\u80fd\u8aaa\u660e](%E7%B3%BB%E7%B5%B1%E6%9E%B6%E6%A7%8B%20abc123...)` | `[[\u7cfb\u7d71\u67b6\u69cb\\|\u529f\u80fd\u8aaa\u660e]]` |\n| Markdown link \u683c\u5f0f | `[\u986f\u793a\u6587\u5b57](\u6a94\u540d.md)` | `[[\u6a94\u540d\\|\u986f\u793a\u6587\u5b57]]` |\n\n---\n\n## \u57f7\u884c\u6b65\u9a5f\uff08\u5171 4 \u6b65\uff09\n\n### \u6b65\u9a5f 1\uff1a\u5efa\u7acb\u6a94\u540d\u5c0d\u7167\u8868\uff08\u820a\u540d \u2192 \u65b0\u540d\uff09\n\n\u6383\u63cf\u76ee\u9304\u5167\u6240\u6709 `.md` \u6a94\u6848\uff0c\u7528 regex \u64f7\u53d6 UUID \u5c3e\u78bc\u4e26\u5efa\u7acb\u6620\u5c04\uff1a\n\n**\u898f\u5247**\uff1aNotion UUID \u662f 32 \u500b\u5341\u516d\u9032\u4f4d\u5b57\u5143\uff08\u7121\u7834\u6298\u865f\uff09\uff0c\u901a\u5e38\u4ee5\u7a7a\u683c\u63a5\u5728\u6a94\u540d\u5f8c\u9762\u3002\n\n```python\nimport re\nfrom pathlib import Path\n\n# Notion \u532f\u51fa\u7684 UUID \u683c\u5f0f\uff1a32 \u500b hex \u5b57\u5143\nUUID_PATTERN = re.compile(r'\\s+[0-9a-f]{32}$')\n\ndef build_rename_map(directory: Path) -> dict[str, str]:\n    \"\"\"\u5efa\u7acb {\u820a\u6a94\u540d: \u65b0\u6a94\u540d} \u5c0d\u7167\u8868\"\"\"\n    rename_map = {}\n    for f in directory.glob('*.md'):\n        stem = f.stem  # \u4e0d\u542b\u526f\u6a94\u540d\n        clean_name = UUID_PATTERN.sub('', stem).strip()\n        if clean_name != stem:\n            rename_map[f.name] = f\"{clean_name}.md\"\n        else:\n            rename_map[f.name] = f.name  # \u6c92\u6709 UUID \u7684\u4fdd\u6301\u4e0d\u8b8a\n    return rename_map\n```\n\n**\u8f38\u51fa\u7bc4\u4f8b**\uff1a\n```\n{\n  \"\u7cfb\u7d71\u67b6\u69cb abc123def456789012345678901234567890.md\": \"\u7cfb\u7d71\u67b6\u69cb.md\",\n  \"\u529f\u80fd\u8aaa\u660e def456789012345678901234567890abcdef.md\": \"\u529f\u80fd\u8aaa\u660e.md\",\n  \"API\u6587\u4ef6 789012345678901234567890abcdef012345.md\": \"API\u6587\u4ef6.md\"\n}\n```\n\n### \u6b65\u9a5f 2\uff1a\u8f49\u63db\u6a94\u6848\u5167\u5bb9\u4e2d\u7684\u9023\u7d50\u683c\u5f0f\n\n\u9019\u662f\u6700\u95dc\u9375\u7684\u6b65\u9a5f\u3002\u9700\u8981\uff1a\n\n1. **URL \u89e3\u78bc**\uff1a`%E7%B3%BB%E7%B5%B1` \u2192 `\u7cfb\u7d71`\n2. **\u79fb\u9664\u9023\u7d50\u76ee\u6a19\u4e2d\u7684 UUID**\n3. **\u79fb\u9664 `.md` \u526f\u6a94\u540d**\uff08Obsidian \u4e0d\u9700\u8981\uff09\n4. **\u8f49\u70ba wiki link \u683c\u5f0f**\n\n```python\nimport urllib.parse\n\n# \u5339\u914d Markdown link: [\u986f\u793a\u6587\u5b57](\u76ee\u6a19)\nMD_LINK_PATTERN = re.compile(r'\\[([^\\]]+)\\]\\(([^)]+\\.md)\\)')\n\ndef convert_links(content: str, rename_map: dict[str, str]) -> str:\n    \"\"\"\u5c07 Markdown link \u8f49\u63db\u70ba Obsidian wiki link\"\"\"\n    \n    def replace_link(match):\n        display_text = match.group(1)\n        raw_target = match.group(2)\n        \n        # Step 2a: URL \u89e3\u78bc\n        decoded_target = urllib.parse.unquote(raw_target)\n        \n        # Step 2b: \u67e5\u627e\u5c0d\u7167\u8868\u53d6\u5f97\u4e7e\u6de8\u6a94\u540d\uff0c\u53bb\u6389 .md\n        if decoded_target in rename_map:\n            clean_target = rename_map[decoded_target].replace('.md', '')\n        else:\n            # \u76f4\u63a5\u79fb\u9664 UUID \u548c .md\n            clean_target = UUID_PATTERN.sub('', decoded_target.replace('.md', '')).strip()\n        \n        # Step 2c: \u8f49\u70ba wiki link\n        if display_text == clean_target:\n            return f'[[{clean_target}]]'\n        else:\n            return f'[[{clean_target}|{display_text}]]'\n    \n    return MD_LINK_PATTERN.sub(replace_link, content)\n```\n\n**\u8f49\u63db\u7bc4\u4f8b**\uff1a\n```\n\u8f38\u5165: [\u529f\u80fd\u8aaa\u660e](%E7%B3%BB%E7%B5%B1%E6%9E%B6%E6%A7%8B%20abc123def456789012345678901234567890.md)\n\u89e3\u78bc: [\u529f\u80fd\u8aaa\u660e](\u7cfb\u7d71\u67b6\u69cb abc123def456789012345678901234567890.md)\n\u67e5\u8868: rename_map[\"\u7cfb\u7d71\u67b6\u69cb abc123def456789012345678901234567890.md\"] = \"\u7cfb\u7d71\u67b6\u69cb.md\"\n\u8f38\u51fa: [[\u7cfb\u7d71\u67b6\u69cb|\u529f\u80fd\u8aaa\u660e]]\n```\n\n### \u6b65\u9a5f 3\uff1a\u91cd\u65b0\u547d\u540d\u6a94\u6848\n\n```python\ndef rename_files(directory: Path, rename_map: dict[str, str]):\n    \"\"\"\u6279\u6b21\u91cd\u65b0\u547d\u540d\u6a94\u6848\"\"\"\n    for old_name, new_name in rename_map.items():\n        if old_name != new_name:\n            old_path = directory / old_name\n            new_path = directory / new_name\n            \n            # \u8655\u7406\u91cd\u540d\u885d\u7a81\n            if new_path.exists():\n                print(f\"WARNING: {new_name} already exists, skipping {old_name}\")\n                continue\n            \n            old_path.rename(new_path)\n            print(f\"Renamed: {old_name} -> {new_name}\")\n```\n\n### \u6b65\u9a5f 4\uff1a\u8655\u7406\u5176\u4ed6 Notion \u532f\u51fa\u7684\u7279\u6b8a\u683c\u5f0f\uff08\u9078\u7528\uff09\n\nNotion \u532f\u51fa\u9084\u53ef\u80fd\u5305\u542b\u4ee5\u4e0b\u9700\u8981\u6e05\u7406\u7684\u5167\u5bb9\uff1a\n\n| \u9805\u76ee | \u8aaa\u660e | \u8655\u7406\u65b9\u5f0f |\n|------|------|----------|\n| \u5b50\u9801\u9762\u76ee\u9304 | Notion \u6703\u628a\u5b50\u9801\u9762\u653e\u5728\u540c\u540d\u8cc7\u6599\u593e\u5167 | \u6524\u5e73\u5230\u540c\u4e00\u76ee\u9304\u6216\u4fdd\u6301\u7d50\u69cb |\n| \u5716\u7247\u8def\u5f91 | \u5716\u7247\u653e\u5728\u540c\u540d\u8cc7\u6599\u593e\u7684\u5b50\u76ee\u9304 | \u642c\u79fb\u5230\u7d71\u4e00\u7684 `attachments/` \u76ee\u9304 |\n| CSV \u8cc7\u6599\u5eab | Notion database \u532f\u51fa\u70ba CSV | \u4f9d\u9700\u6c42\u8f49\u70ba Dataview \u683c\u5f0f\u6216\u4fdd\u7559 |\n| \u7a7a\u767d callout | `> \u2139\ufe0f` \u7b49 Notion callout \u8a9e\u6cd5 | \u8f49\u70ba Obsidian callout `> [!info]` |\n\n---\n\n## \u5b8c\u6574\u8173\u672c\uff08\u53ef\u76f4\u63a5\u57f7\u884c\uff09\n\n```python\n#!/usr/bin/env python3\n\"\"\"\nNotion Markdown Export -> Obsidian Wiki Link \u8f49\u63db\u5de5\u5177\n\n\u4f7f\u7528\u65b9\u5f0f:\n    python notion_to_obsidian.py /path/to/notion/export /path/to/obsidian/vault\n\"\"\"\n\nimport re\nimport sys\nimport shutil\nimport urllib.parse\nfrom pathlib import Path\n\nUUID_PATTERN = re.compile(r'\\s+[0-9a-f]{32}$')\nMD_LINK_PATTERN = re.compile(r'\\[([^\\]]+)\\]\\(([^)]+\\.md)\\)')\n# \u4e5f\u8655\u7406\u4e0d\u5e36 .md \u7684\u76f8\u5c0d\u9023\u7d50\uff08Notion \u6709\u6642\u6703\u9019\u6a23\uff09\nMD_LINK_PATTERN_NO_EXT = re.compile(r'\\[([^\\]]+)\\]\\(([^)]+[0-9a-f]{32})\\)')\n\n\ndef build_rename_map(directory: Path) -> dict[str, str]:\n    \"\"\"\u5efa\u7acb\u6a94\u540d\u5c0d\u7167\u8868\"\"\"\n    rename_map = {}\n    for f in directory.glob('*.md'):\n        stem = f.stem\n        clean_name = UUID_PATTERN.sub('', stem).strip()\n        rename_map[f.name] = f\"{clean_name}.md\"\n    return rename_map\n\n\ndef convert_content(content: str, rename_map: dict[str, str]) -> str:\n    \"\"\"\u8f49\u63db\u6a94\u6848\u5167\u5bb9\uff1aURL \u89e3\u78bc + \u79fb\u9664 UUID + wiki link\"\"\"\n    \n    def replace_md_link(match):\n        display = match.group(1)\n        raw_target = match.group(2)\n        \n        decoded = urllib.parse.unquote(raw_target)\n        \n        # \u67e5\u5c0d\u7167\u8868\n        if decoded in rename_map:\n            clean = rename_map[decoded].replace('.md', '')\n        else:\n            clean = UUID_PATTERN.sub('', decoded.replace('.md', '')).strip()\n        \n        if display == clean:\n            return f'[[{clean}]]'\n        return f'[[{clean}|{display}]]'\n    \n    result = MD_LINK_PATTERN.sub(replace_md_link, content)\n    \n    # \u8655\u7406\u6c92\u6709 .md \u526f\u6a94\u540d\u7684\u9023\u7d50\n    def replace_no_ext_link(match):\n        display = match.group(1)\n        raw_target = match.group(2)\n        decoded = urllib.parse.unquote(raw_target)\n        clean = UUID_PATTERN.sub('', decoded).strip()\n        if display == clean:\n            return f'[[{clean}]]'\n        return f'[[{clean}|{display}]]'\n    \n    result = MD_LINK_PATTERN_NO_EXT.sub(replace_no_ext_link, result)\n    \n    return result\n\n\ndef main(source_dir: str, target_dir: str):\n    src = Path(source_dir)\n    dst = Path(target_dir)\n    \n    if not src.exists():\n        print(f\"ERROR: Source directory not found: {src}\")\n        sys.exit(1)\n    \n    dst.mkdir(parents=True, exist_ok=True)\n    \n    # Step 1: \u5efa\u7acb\u5c0d\u7167\u8868\n    rename_map = build_rename_map(src)\n    print(f\"Found {len(rename_map)} markdown files\")\n    \n    for old, new in rename_map.items():\n        if old != new:\n            print(f\"  {old} -> {new}\")\n    \n    # Step 2 & 3: \u8f49\u63db\u5167\u5bb9 + \u5beb\u5165\u65b0\u6a94\u540d\n    for old_name, new_name in rename_map.items():\n        old_path = src / old_name\n        new_path = dst / new_name\n        \n        content = old_path.read_text(encoding='utf-8')\n        converted = convert_content(content, rename_map)\n        new_path.write_text(converted, encoding='utf-8')\n        print(f\"Converted: {new_name}\")\n    \n    print(f\"\\nDone! {len(rename_map)} files converted to {dst}\")\n\n\nif __name__ == '__main__':\n    if len(sys.argv) != 3:\n        print(\"Usage: python notion_to_obsidian.py <source_dir> <target_dir>\")\n        sys.exit(1)\n    main(sys.argv[1], sys.argv[2])\n```\n\n---\n\n## \u4f7f\u7528\u65b9\u5f0f\n\n```bash\n# \u5047\u8a2d Notion \u532f\u51fa\u5728 ~/Downloads/notion-export/\n# Obsidian vault \u5728 ~/ObsidianVault/\n\npython notion_to_obsidian.py ~/Downloads/notion-export/ ~/ObsidianVault/imported-wiki/\n```\n\n## \u57f7\u884c\u524d\u6aa2\u67e5\u6e05\u55ae\n\n- [ ] \u5099\u4efd\u539f\u59cb Notion \u532f\u51fa\u76ee\u9304\uff08\u8173\u672c\u4e0d\u6703\u4fee\u6539\u539f\u59cb\u6a94\u6848\uff09\n- [ ] \u78ba\u8a8d Python 3.9+\n- [ ] \u78ba\u8a8d Obsidian vault \u8def\u5f91\u6b63\u78ba\n- [ ] \u57f7\u884c\u5f8c\u5728 Obsidian \u958b\u555f\uff0c\u7528 `Ctrl+Shift+F` \u641c\u5c0b `](` \u78ba\u8a8d\u6c92\u6709\u6b98\u7559\u7684 Markdown link\n\n## \u9810\u671f\u7d50\u679c\n\n| \u9805\u76ee | \u8f49\u63db\u524d | \u8f49\u63db\u5f8c |\n|------|--------|--------|\n| \u6a94\u540d | `\u7cfb\u7d71\u67b6\u69cb abc123def456789012345678901234567890.md` | `\u7cfb\u7d71\u67b6\u69cb.md` |\n| \u5167\u90e8\u9023\u7d50 | `[\u529f\u80fd\u8aaa\u660e](%E7%B3%BB%E7%B5%B1%E6%9E%B6%E6%A7%8B%20abc123def456789012345678901234567890.md)` | `[[\u7cfb\u7d71\u67b6\u69cb\\|\u529f\u80fd\u8aaa\u660e]]` |\n| \u540c\u540d\u9023\u7d50 | `[\u7cfb\u7d71\u67b6\u69cb](%E7%B3%BB%E7%B5%B1%E6%9E%B6%E6%A7%8B%20abc123def456789012345678901234567890.md)` | `[[\u7cfb\u7d71\u67b6\u69cb]]` |\n| \u5916\u90e8\u9023\u7d50 | `[Google](https://google.com)` | `[Google](https://google.com)`\uff08\u4e0d\u8b8a\uff09 |\n\n---\n\n## \u908a\u754c\u60c5\u6cc1\u8655\u7406\n\n1. **\u91cd\u540d\u885d\u7a81**\uff1a\u5982\u679c\u79fb\u9664 UUID \u5f8c\u6709\u5169\u500b\u6a94\u6848\u540c\u540d\uff0c\u8173\u672c\u6703\u8df3\u904e\u4e26\u8b66\u544a\n2. **\u5de2\u72c0\u76ee\u9304**\uff1a\u76ee\u524d\u53ea\u8655\u7406\u55ae\u5c64\u76ee\u9304\uff08\u7b26\u5408\u4f60\u63cf\u8ff0\u7684 15 \u500b\u6a94\u6848\u5728\u4e3b\u76ee\u9304\u7684\u60c5\u6cc1\uff09\u3002\u5982\u679c\u6709\u5b50\u76ee\u9304\uff0c\u9700\u8981\u905e\u8ff4\u8655\u7406\u4e26\u8abf\u6574\u9023\u7d50\u8def\u5f91\n3. **\u975e .md \u9023\u7d50**\uff1a\u5916\u90e8 URL\uff08`https://`\uff09\u4e0d\u6703\u88ab\u8f49\u63db\n4. **\u5716\u7247\u9023\u7d50**\uff1a`![alt](image.png)` \u683c\u5f0f\u4e0d\u6703\u88ab `.md` regex \u5339\u914d\u5230\uff0c\u4fdd\u6301\u4e0d\u8b8a\u3002\u5982\u9700\u8655\u7406\u5716\u7247\uff0c\u53ef\u984d\u5916\u52a0\u5165\u908f\u8f2f\u642c\u79fb\u5230 `attachments/`\n\n\u5982\u679c\u4f60\u6e96\u5099\u597d\u4e86\uff0c\u628a Notion \u532f\u51fa\u7684\u76ee\u9304\u8def\u5f91\u7d66\u6211\uff0c\u6211\u53ef\u4ee5\u76f4\u63a5\u5e6b\u4f60\u57f7\u884c\u8f49\u63db\u3002\n"}], "grading": null}, {"id": "eval-2-selective-migration-with_skill", "prompt": "\u6211\u6709\u4e00\u4efd Notion \u532f\u51fa\u7684\u6587\u4ef6\uff0c\u88e1\u9762\u6709\u4e9b\u9801\u9762\u662f\u6280\u8853\u6587\u4ef6\uff08\u67b6\u69cb\u3001API \u898f\u683c\uff09\uff0c\u6709\u4e9b\u662f\u4efb\u52d9\u8ffd\u8e64\uff08kanban\u3001\u5f85\u8fa6\u6e05\u55ae\uff09\u3002\u6211\u53ea\u60f3\u628a\u6280\u8853\u6587\u4ef6\u9077\u79fb\u5230 Obsidian\uff0c\u4efb\u52d9\u90a3\u4e9b\u4e0d\u8981\u3002\u53e6\u5916\u5716\u7247\u90fd\u6563\u5728\u5404\u5b50\u76ee\u9304\u88e1\uff0c\u6211\u5e0c\u671b\u6bcf\u500b\u5206\u985e\u76ee\u9304\u4e0b\u90fd\u6709\u81ea\u5df1\u7684 assets \u8cc7\u6599\u593e\u3002\u4f60\u80fd\u5e6b\u6211\u5beb\u4e00\u500b\u9077\u79fb\u8173\u672c\u55ce\uff1f", "eval_id": 2, "outputs": [{"name": "response.md", "type": "text", "content": "# Notion \u2192 Obsidian \u9078\u64c7\u6027\u9077\u79fb\u8173\u672c\n\n## \u9077\u79fb\u7b56\u7565\n\n\u6839\u64da\u4f60\u7684\u9700\u6c42\uff0c\u8173\u672c\u6703\uff1a\n\n1. **\u53ea\u9077\u79fb\u6280\u8853\u6587\u4ef6**\uff08\u67b6\u69cb\u3001API \u898f\u683c\u7b49\uff09\uff0c\u81ea\u52d5\u6392\u9664\u4efb\u52d9\u8ffd\u8e64\u9801\u9762\uff08kanban\u3001\u5f85\u8fa6\u6e05\u55ae\u3001database view\uff09\n2. **\u5716\u7247\u6574\u7406**\uff1a\u6bcf\u500b\u5206\u985e\u76ee\u9304\u4e0b\u5efa\u7acb\u7368\u7acb\u7684 `assets/` \u8cc7\u6599\u593e\n3. **\u9023\u7d50\u8f49\u63db**\uff1aNotion \u7684 URL \u7de8\u78bc\u76f8\u5c0d\u9023\u7d50 \u2192 Obsidian Wiki \u9023\u7d50 `[[\u9801\u9762\u540d]]`\n4. **\u5716\u7247\u8def\u5f91\u8f49\u63db**\uff1a\u6563\u843d\u5404\u8655\u7684\u5716\u7247\u8def\u5f91 \u2192 \u7d71\u4e00\u6307\u5411 `assets/` \u5b50\u76ee\u9304\n\n## \u4f7f\u7528\u65b9\u5f0f\n\n1. \u5c07 Notion \u532f\u51fa\u7684\u8cc7\u6599\u593e\u653e\u5230\u6307\u5b9a\u4f4d\u7f6e\n2. \u4fee\u6539\u8173\u672c\u958b\u982d\u7684 `BASE_DIR`\u3001`SRC_DIR`\u3001`DST_DIR` \u8def\u5f91\n3. \u586b\u5165 `FILE_MAPPING` \u548c `SOURCE_FILES`\uff08UUID \u2192 \u76ee\u6a19\u8def\u5f91 / \u4f86\u6e90\u6a94\u6848\u7684\u5c0d\u61c9\uff09\n4. \u57f7\u884c\u8173\u672c\u5373\u53ef\u5b8c\u6210\u9077\u79fb\n\n## \u5b8c\u6574\u8173\u672c\n\n```python\n\"\"\"\nNotion \u2192 Obsidian \u9078\u64c7\u6027\u9077\u79fb\u8173\u672c\n\u53ea\u9077\u79fb\u6280\u8853\u6587\u4ef6\uff0c\u6392\u9664\u4efb\u52d9\u8ffd\u8e64\u9801\u9762\uff08kanban\u3001\u5f85\u8fa6\u6e05\u55ae\u7b49\uff09\u3002\n\u5716\u7247\u7d71\u4e00\u6536\u9032\u5404\u5206\u985e\u76ee\u9304\u7684 assets/ \u5b50\u76ee\u9304\u3002\n\"\"\"\n\nimport re\nimport shutil\nimport urllib.parse\nfrom pathlib import Path\n\n# ============================================================\n# \u8def\u5f91\u8a2d\u5b9a \u2014 \u8acb\u4f9d\u5be6\u969b\u74b0\u5883\u4fee\u6539\n# ============================================================\nBASE_DIR = Path(r\"D:\\ching\\\u6587\u4ef6\u8cc7\u6599\\\u96f2\u7aef\u6587\u4ef6\u8cc7\u6599\\\u5c08\u6848\u8cc7\u6599\\\u5ba2\u670d\u7cfb\u7d71\")\nSRC_DIR = BASE_DIR / \"notion-export\"      # Notion \u532f\u51fa\u6839\u76ee\u9304\nDST_DIR = BASE_DIR / \"obsidian-vault\"      # \u76ee\u6a19 Obsidian vault \u76ee\u9304\n\n# ============================================================\n# \u6392\u9664\u898f\u5247 \u2014 \u7b26\u5408\u4efb\u4e00\u95dc\u9375\u5b57\u7684\u9801\u9762\u6703\u88ab\u8df3\u904e\n# ============================================================\nEXCLUDE_KEYWORDS = [\n    \"kanban\", \"\u770b\u677f\", \"\u5f85\u8fa6\", \"\u4efb\u52d9\", \"task\", \"todo\", \"to-do\",\n    \"board\", \"sprint\", \"backlog\", \"tracker\", \"\u8ffd\u8e64\",\n]\n\n# ============================================================\n# \u6a94\u6848\u6620\u5c04\u8868\n# key: Notion \u9801\u9762\u7684 UUID\uff0832 \u5b57\u5143 hex\uff0c\u5f9e\u6a94\u540d\u672b\u5c3e\u64f7\u53d6\uff09\n# value: \u5728 Obsidian vault \u4e2d\u7684\u76f8\u5c0d\u8def\u5f91\uff08\u542b .md\uff09\n# ============================================================\nFILE_MAPPING: dict[str, str] = {\n    # \u7bc4\u4f8b\uff1a\n    # \"3d9a4795266742a8b6085ac58b140801\": \"\u67b6\u69cb\u8a2d\u8a08/\u7cfb\u7d71\u67b6\u69cb\u7e3d\u89bd.md\",\n    # \"a1b2c3d4e5f6789012345678abcdef01\": \"API\u898f\u683c/\u4f7f\u7528\u8005API.md\",\n}\n\n# ============================================================\n# \u4f86\u6e90\u6a94\u6848\u6620\u5c04\u8868\n# key: UUID\n# value: \u5c0d\u61c9\u7684 Notion \u532f\u51fa .md \u6a94\u6848\u5b8c\u6574\u8def\u5f91\n# ============================================================\nSOURCE_FILES: dict[str, Path] = {\n    # \u7bc4\u4f8b\uff1a\n    # \"3d9a4795266742a8b6085ac58b140801\": SRC_DIR / \"\u5ba2\u670d\u7cfb\u7d71 3d9a4795266742a8b6085ac58b140801.md\",\n}\n\n# ============================================================\n# \u5716\u7247\u6620\u5c04\u8868\n# \u6bcf\u7d44 tuple: (\u4f86\u6e90\u5716\u7247\u76ee\u9304, \u76ee\u6a19 assets \u76ee\u9304)\n# ============================================================\nIMAGE_MAPPING: list[tuple[Path, Path]] = [\n    # \u7bc4\u4f8b\uff1a\n    # (SRC_DIR / \"\u67b6\u69cb\u8a2d\u8a08 abc123def456\", DST_DIR / \"\u67b6\u69cb\u8a2d\u8a08\" / \"assets\"),\n    # (SRC_DIR / \"API\u898f\u683c 789012345678\",  DST_DIR / \"API\u898f\u683c\" / \"assets\"),\n]\n\n# ============================================================\n# \u5e38\u6578\n# ============================================================\nIMAGE_EXTENSIONS = {\".png\", \".gif\", \".jpg\", \".jpeg\", \".svg\", \".webp\"}\nUUID_PATTERN = re.compile(r\"[a-f0-9]{32}\")\nCSV_EXTENSIONS = {\".csv\"}\n\n\n# ============================================================\n# \u81ea\u52d5\u6383\u63cf\u6a21\u5f0f \u2014 \u53ef\u81ea\u52d5\u5efa\u7acb\u6620\u5c04\u8868\n# ============================================================\ndef scan_and_build_mappings() -> tuple[dict[str, str], dict[str, Path], list[tuple[Path, Path]]]:\n    \"\"\"\n    \u6383\u63cf SRC_DIR\uff0c\u81ea\u52d5\u8fa8\u8b58\u6280\u8853\u6587\u4ef6\u8207\u4efb\u52d9\u9801\u9762\u3002\n    \u56de\u50b3 (file_mapping, source_files, image_mapping)\u3002\n    \"\"\"\n    file_mapping: dict[str, str] = {}\n    source_files: dict[str, Path] = {}\n    image_dirs: list[tuple[Path, Path]] = []\n    seen_categories: set[str] = set()\n\n    for md_file in sorted(SRC_DIR.rglob(\"*.md\")):\n        # \u8df3\u904e CSV \u65c1\u908a\u7684\u540c\u540d md\uff08\u901a\u5e38\u662f database view\uff09\n        if md_file.with_suffix(\".csv\").exists():\n            continue\n\n        filename = md_file.stem  # \u4e0d\u542b\u526f\u6a94\u540d\n        rel_parts = md_file.relative_to(SRC_DIR).parts\n\n        # \u5f9e\u6a94\u540d\u64f7\u53d6 UUID\n        m = UUID_PATTERN.search(filename)\n        if not m:\n            continue\n        uuid = m.group(0)\n\n        # \u53d6\u5f97\u4e0d\u542b UUID \u7684\u9801\u9762\u540d\u7a31\n        page_name = filename[:m.start()].rstrip()\n        decoded_name = urllib.parse.unquote(page_name) if \"%\" in page_name else page_name\n\n        # \u6392\u9664\u4efb\u52d9\u8ffd\u8e64\u9801\u9762\n        check_str = decoded_name.lower()\n        if any(kw in check_str for kw in EXCLUDE_KEYWORDS):\n            print(f\"  [\u6392\u9664] {decoded_name}\")\n            continue\n\n        # \u8b80\u53d6\u6a94\u6848\u524d\u5e7e\u884c\uff0c\u6aa2\u67e5\u662f\u5426\u70ba database/kanban \u9801\u9762\n        try:\n            head = md_file.read_text(encoding=\"utf-8\")[:500].lower()\n            if _is_database_page(head):\n                print(f\"  [\u6392\u9664-DB] {decoded_name}\")\n                continue\n        except Exception:\n            pass\n\n        # \u6c7a\u5b9a\u76ee\u6a19\u5206\u985e\u76ee\u9304\n        if len(rel_parts) > 1:\n            # \u5b50\u76ee\u9304\u540d\u7a31\u4e5f\u53ef\u80fd\u542b UUID\uff0c\u6e05\u7406\u6389\n            raw_category = rel_parts[0]\n            cat_decoded = urllib.parse.unquote(raw_category) if \"%\" in raw_category else raw_category\n            cat_m = UUID_PATTERN.search(cat_decoded)\n            category = cat_decoded[:cat_m.start()].rstrip() if cat_m else cat_decoded\n        else:\n            category = \"\u6280\u8853\u6587\u4ef6\"\n\n        dst_rel = f\"{category}/{decoded_name}.md\"\n        file_mapping[uuid] = dst_rel\n        source_files[uuid] = md_file\n\n        # \u6536\u96c6\u8a72\u5206\u985e\u7684\u5716\u7247\u76ee\u9304\n        if category not in seen_categories:\n            seen_categories.add(category)\n            # \u6383\u63cf\u540c\u5c64\u5b50\u76ee\u9304\u88e1\u6709\u7121\u5716\u7247\n            parent = md_file.parent\n            if parent != SRC_DIR:\n                image_dirs.append((parent, DST_DIR / category / \"assets\"))\n\n        print(f\"  [\u9077\u79fb] {decoded_name} -> {dst_rel}\")\n\n    return file_mapping, source_files, image_dirs\n\n\ndef _is_database_page(head_content: str) -> bool:\n    \"\"\"\n    \u555f\u767c\u5f0f\u5224\u65b7\uff1a\u82e5\u524d 500 \u5b57\u5143\u542b\u6709\u5927\u91cf\u8868\u683c\u5206\u9694\u7b26\u6216\u4efb\u52d9\u95dc\u9375\u5b57\uff0c\n    \u8996\u70ba database/kanban \u9801\u9762\u3002\n    \"\"\"\n    indicators = [\n        head_content.count(\"|\") > 10,           # \u8868\u683c\u9801\u9762\n        \"- [ ]\" in head_content and head_content.count(\"- [ ]\") > 3,  # \u5927\u91cf\u5f85\u8fa6\n        \"status\" in head_content and \"assigned\" in head_content,       # \u4efb\u52d9\u6b04\u4f4d\n    ]\n    return sum(indicators) >= 2\n\n\n# ============================================================\n# \u9023\u7d50\u8f49\u63db\n# ============================================================\ndef extract_uuid_from_path(decoded_path: str) -> str | None:\n    \"\"\"\u5f9e URL \u89e3\u78bc\u5f8c\u7684\u8def\u5f91\u4e2d\u64f7\u53d6 UUID\u3002\"\"\"\n    filename = decoded_path.rsplit(\"/\", 1)[-1]\n    if filename.endswith(\".md\"):\n        filename = filename[:-3]\n    m = UUID_PATTERN.search(filename)\n    return m.group(0) if m else None\n\n\ndef replace_links(content: str, mapping: dict[str, str]) -> str:\n    \"\"\"\u5c07 Notion Markdown \u9023\u7d50\u8f49\u70ba Obsidian Wiki \u9023\u7d50\u3002\"\"\"\n    def _replacer(match: re.Match) -> str:\n        display_text = match.group(1)\n        raw_path = match.group(2)\n        decoded = urllib.parse.unquote(raw_path)\n\n        # \u4fdd\u7559\u5916\u90e8\u9023\u7d50\n        if decoded.startswith(\"http\"):\n            return match.group(0)\n\n        uuid = extract_uuid_from_path(decoded)\n        if uuid and uuid in mapping:\n            target = mapping[uuid].removesuffix(\".md\")\n            return f\"[[{target}]]\"\n\n        # \u7121\u6cd5\u5c0d\u61c9\u7684\u9023\u7d50\u4fdd\u6301\u539f\u6a23\n        return match.group(0)\n\n    # \u6392\u9664\u5716\u7247\u9023\u7d50\uff08\u4ee5 ! \u958b\u982d\u7684\u4e0d\u8655\u7406\uff09\n    return re.sub(r\"(?<!!)\\[([^\\]]*)\\]\\(([^)]+)\\)\", _replacer, content)\n\n\n# ============================================================\n# \u5716\u7247\u8def\u5f91\u8f49\u63db\n# ============================================================\ndef replace_image_paths(content: str) -> str:\n    \"\"\"\u5c07\u5716\u7247\u8def\u5f91\u7d71\u4e00\u6307\u5411 assets/ \u5b50\u76ee\u9304\u3002\"\"\"\n    def _replacer(match: re.Match) -> str:\n        alt = match.group(1)\n        raw_path = match.group(2)\n        decoded = urllib.parse.unquote(raw_path)\n\n        # \u4fdd\u7559\u5916\u90e8\u5716\u7247\u9023\u7d50\n        if decoded.startswith(\"http\"):\n            return match.group(0)\n\n        # \u53d6\u6a94\u540d\uff0c\u653e\u5230 assets/\n        image_name = decoded.rsplit(\"/\", 1)[-1]\n        return f\"![{alt}](assets/{image_name})\"\n\n    return re.sub(r\"!\\[([^\\]]*)\\]\\(([^)]+)\\)\", _replacer, content)\n\n\n# ============================================================\n# \u5716\u7247\u8907\u88fd\n# ============================================================\ndef copy_images(image_mapping: list[tuple[Path, Path]]) -> int:\n    \"\"\"\u8907\u88fd\u5716\u7247\u5230\u5404\u5206\u985e\u76ee\u9304\u7684 assets/ \u5b50\u76ee\u9304\u3002\u56de\u50b3\u8907\u88fd\u6578\u91cf\u3002\"\"\"\n    count = 0\n    for src_dir, dst_dir in image_mapping:\n        if not src_dir.exists():\n            continue\n        for f in src_dir.iterdir():\n            if f.is_file() and f.suffix.lower() in IMAGE_EXTENSIONS:\n                dst_dir.mkdir(parents=True, exist_ok=True)\n                shutil.copy2(f, dst_dir / f.name)\n                count += 1\n    return count\n\n\n# ============================================================\n# \u984d\u5916\u6383\u63cf\uff1a\u5b50\u76ee\u9304\u5167\u6563\u843d\u7684\u5716\u7247\n# ============================================================\ndef collect_extra_images(\n    source_files: dict[str, Path],\n    file_mapping: dict[str, str],\n    image_mapping: list[tuple[Path, Path]],\n) -> list[tuple[Path, Path]]:\n    \"\"\"\n    \u6383\u63cf\u6bcf\u500b\u4f86\u6e90 .md \u540c\u5c64\u76ee\u9304\u4e2d\u7684\u5b50\u76ee\u9304\uff0c\n    \u628a\u542b\u6709\u5716\u7247\u7684\u5b50\u76ee\u9304\u52a0\u5165 image_mapping\u3002\n    \"\"\"\n    existing_srcs = {str(s) for s, _ in image_mapping}\n    extra: list[tuple[Path, Path]] = []\n\n    for uuid, src_path in source_files.items():\n        dst_rel = file_mapping.get(uuid, \"\")\n        if not dst_rel:\n            continue\n        category = dst_rel.split(\"/\")[0] if \"/\" in dst_rel else \"\u6280\u8853\u6587\u4ef6\"\n        parent = src_path.parent\n\n        for sub in parent.iterdir():\n            if sub.is_dir() and str(sub) not in existing_srcs:\n                has_images = any(\n                    f.suffix.lower() in IMAGE_EXTENSIONS\n                    for f in sub.iterdir() if f.is_file()\n                )\n                if has_images:\n                    dst_assets = DST_DIR / category / \"assets\"\n                    extra.append((sub, dst_assets))\n                    existing_srcs.add(str(sub))\n\n    return extra\n\n\n# ============================================================\n# \u4e3b\u8981\u9077\u79fb\u908f\u8f2f\n# ============================================================\ndef migrate_files(\n    file_mapping: dict[str, str],\n    source_files: dict[str, Path],\n) -> int:\n    \"\"\"\u9077\u79fb\u6240\u6709\u6280\u8853\u6587\u4ef6\u3002\u56de\u50b3\u9077\u79fb\u6578\u91cf\u3002\"\"\"\n    count = 0\n    for uuid, dst_rel in file_mapping.items():\n        src = source_files.get(uuid)\n        if not src or not src.exists():\n            print(f\"  [\u8b66\u544a] \u627e\u4e0d\u5230\u4f86\u6e90\u6a94\u6848: UUID={uuid}\")\n            continue\n\n        content = src.read_text(encoding=\"utf-8\")\n        content = replace_links(content, file_mapping)\n        content = replace_image_paths(content)\n\n        dst = DST_DIR / dst_rel\n        dst.parent.mkdir(parents=True, exist_ok=True)\n        dst.write_text(content, encoding=\"utf-8\")\n        count += 1\n\n    return count\n\n\n# ============================================================\n# \u5165\u53e3\n# ============================================================\ndef main():\n    print(\"=\" * 60)\n    print(\"Notion \u2192 Obsidian \u9078\u64c7\u6027\u9077\u79fb\")\n    print(\"=\" * 60)\n\n    # \u6c7a\u5b9a\u4f7f\u7528\u624b\u52d5\u6620\u5c04\u9084\u662f\u81ea\u52d5\u6383\u63cf\n    use_auto = not FILE_MAPPING  # \u82e5\u624b\u52d5\u6620\u5c04\u70ba\u7a7a\uff0c\u555f\u7528\u81ea\u52d5\u6383\u63cf\n\n    if use_auto:\n        print(\"\\n[\u81ea\u52d5\u6383\u63cf\u6a21\u5f0f] \u6383\u63cf Notion \u532f\u51fa\u76ee\u9304...\")\n        fm, sf, im = scan_and_build_mappings()\n    else:\n        print(\"\\n[\u624b\u52d5\u6620\u5c04\u6a21\u5f0f] \u4f7f\u7528\u9810\u8a2d\u6620\u5c04\u8868...\")\n        fm, sf, im = FILE_MAPPING, SOURCE_FILES, IMAGE_MAPPING\n\n    if not fm:\n        print(\"\\n\u6c92\u6709\u627e\u5230\u9700\u8981\u9077\u79fb\u7684\u6280\u8853\u6587\u4ef6\u3002\u8acb\u6aa2\u67e5\u8def\u5f91\u8a2d\u5b9a\u6216\u6392\u9664\u898f\u5247\u3002\")\n        return\n\n    # \u6536\u96c6\u984d\u5916\u6563\u843d\u7684\u5716\u7247\u76ee\u9304\n    extra_imgs = collect_extra_images(sf, fm, im)\n    all_images = im + extra_imgs\n\n    print(f\"\\n\u6e96\u5099\u9077\u79fb {len(fm)} \u500b\u6280\u8853\u6587\u4ef6\u9801\u9762\")\n    print(f\"\u5716\u7247\u4f86\u6e90\u76ee\u9304: {len(all_images)} \u500b\")\n\n    # \u5efa\u7acb\u76ee\u6a19\u76ee\u9304\n    DST_DIR.mkdir(parents=True, exist_ok=True)\n\n    # \u57f7\u884c\u9077\u79fb\n    print(\"\\n--- \u9077\u79fb Markdown \u6a94\u6848 ---\")\n    file_count = migrate_files(fm, sf)\n\n    print(\"\\n--- \u8907\u88fd\u5716\u7247 ---\")\n    img_count = copy_images(all_images)\n\n    # \u7d50\u679c\u6458\u8981\n    print(\"\\n\" + \"=\" * 60)\n    print(f\"\u9077\u79fb\u5b8c\u6210\uff01\")\n    print(f\"  \u6280\u8853\u6587\u4ef6: {file_count} \u500b\")\n    print(f\"  \u5716\u7247:     {img_count} \u500b\")\n    print(f\"  \u76ee\u6a19\u76ee\u9304: {DST_DIR}\")\n    print(\"=\" * 60)\n\n\nif __name__ == \"__main__\":\n    main()\n```\n\n## \u4f7f\u7528\u8aaa\u660e\n\n### \u65b9\u5f0f\u4e00\uff1a\u81ea\u52d5\u6383\u63cf\uff08\u63a8\u85a6\uff09\n\n\u628a `FILE_MAPPING` \u7559\u7a7a\uff0c\u8173\u672c\u6703\u81ea\u52d5\u6383\u63cf `SRC_DIR`\uff0c\u6839\u64da\u4ee5\u4e0b\u898f\u5247\u904e\u6ffe\uff1a\n\n- **\u6392\u9664**\uff1a\u6a94\u540d\u542b\u4efb\u52d9\u76f8\u95dc\u95dc\u9375\u5b57\uff08kanban\u3001\u5f85\u8fa6\u3001\u4efb\u52d9\u3001task\u3001todo \u7b49\uff09\n- **\u6392\u9664**\uff1a\u540c\u540d `.csv` \u6a94\u5b58\u5728\u7684\u9801\u9762\uff08\u901a\u5e38\u662f Database view\uff09\n- **\u6392\u9664**\uff1a\u5167\u5bb9\u555f\u767c\u5f0f\u5224\u65b7\u70ba database/kanban \u9801\u9762\uff08\u5927\u91cf\u8868\u683c\u3001\u5f85\u8fa6\u9805\u76ee\uff09\n- **\u4fdd\u7559**\uff1a\u5176\u9918\u9801\u9762\u8996\u70ba\u6280\u8853\u6587\u4ef6\u9032\u884c\u9077\u79fb\n\n### \u65b9\u5f0f\u4e8c\uff1a\u624b\u52d5\u6307\u5b9a\n\n\u76f4\u63a5\u586b\u5165 `FILE_MAPPING`\u3001`SOURCE_FILES`\u3001`IMAGE_MAPPING`\uff0c\u5b8c\u5168\u63a7\u5236\u54ea\u4e9b\u9801\u9762\u8981\u9077\u79fb\u3002\n\n### \u81ea\u8a02\u6392\u9664\u898f\u5247\n\n\u4fee\u6539 `EXCLUDE_KEYWORDS` \u6e05\u55ae\uff0c\u52a0\u5165\u6216\u79fb\u9664\u4f60\u60f3\u6392\u9664\u7684\u95dc\u9375\u5b57\uff1a\n\n```python\nEXCLUDE_KEYWORDS = [\n    \"kanban\", \"\u770b\u677f\", \"\u5f85\u8fa6\", \"\u4efb\u52d9\", \"task\", \"todo\", \"to-do\",\n    \"board\", \"sprint\", \"backlog\", \"tracker\", \"\u8ffd\u8e64\",\n    # \u52a0\u5165\u66f4\u591a...\n]\n```\n\n### \u76ee\u6a19\u7d50\u69cb\u7bc4\u4f8b\n\n```\nobsidian-vault/\n\u251c\u2500\u2500 \u67b6\u69cb\u8a2d\u8a08/\n\u2502   \u251c\u2500\u2500 \u7cfb\u7d71\u67b6\u69cb\u7e3d\u89bd.md\n\u2502   \u251c\u2500\u2500 \u8cc7\u6599\u5eab\u8a2d\u8a08.md\n\u2502   \u2514\u2500\u2500 assets/\n\u2502       \u251c\u2500\u2500 architecture-diagram.png\n\u2502       \u2514\u2500\u2500 er-diagram.png\n\u251c\u2500\u2500 API\u898f\u683c/\n\u2502   \u251c\u2500\u2500 \u4f7f\u7528\u8005API.md\n\u2502   \u251c\u2500\u2500 \u8a02\u55aeAPI.md\n\u2502   \u2514\u2500\u2500 assets/\n\u2502       \u2514\u2500\u2500 api-flow.png\n\u2514\u2500\u2500 \u6280\u8853\u6587\u4ef6/\n    \u251c\u2500\u2500 \u90e8\u7f72\u6307\u5357.md\n    \u2514\u2500\u2500 assets/\n        \u2514\u2500\u2500 deploy-steps.png\n```\n\n\u6bcf\u500b\u5206\u985e\u76ee\u9304\u90fd\u6709\u81ea\u5df1\u7684 `assets/` \u8cc7\u6599\u593e\uff0c\u5716\u7247\u4e0d\u6703\u6df7\u5728\u4e00\u8d77\u3002\n"}], "grading": null}, {"id": "eval-2-selective-migration-without_skill", "prompt": "\u6211\u6709\u4e00\u4efd Notion \u532f\u51fa\u7684\u6587\u4ef6\uff0c\u88e1\u9762\u6709\u4e9b\u9801\u9762\u662f\u6280\u8853\u6587\u4ef6\uff08\u67b6\u69cb\u3001API \u898f\u683c\uff09\uff0c\u6709\u4e9b\u662f\u4efb\u52d9\u8ffd\u8e64\uff08kanban\u3001\u5f85\u8fa6\u6e05\u55ae\uff09\u3002\u6211\u53ea\u60f3\u628a\u6280\u8853\u6587\u4ef6\u9077\u79fb\u5230 Obsidian\uff0c\u4efb\u52d9\u90a3\u4e9b\u4e0d\u8981\u3002\u53e6\u5916\u5716\u7247\u90fd\u6563\u5728\u5404\u5b50\u76ee\u9304\u88e1\uff0c\u6211\u5e0c\u671b\u6bcf\u500b\u5206\u985e\u76ee\u9304\u4e0b\u90fd\u6709\u81ea\u5df1\u7684 assets \u8cc7\u6599\u593e\u3002\u4f60\u80fd\u5e6b\u6211\u5beb\u4e00\u500b\u9077\u79fb\u8173\u672c\u55ce\uff1f", "eval_id": 2, "outputs": [{"name": "config_example.json", "type": "text", "content": "{\n  \"tech_keywords\": [\n    \"architecture\", \"api\", \"spec\", \"specification\", \"design\",\n    \"technical\", \"system\", \"schema\", \"database\", \"db\",\n    \"infrastructure\", \"deployment\", \"devops\", \"ci\", \"cd\",\n    \"protocol\", \"interface\", \"sdk\", \"library\",\n    \"guide\", \"reference\", \"documentation\", \"doc\",\n    \"diagram\", \"flow\", \"sequence\", \"erd\",\n    \"\u67b6\u69cb\", \"\u898f\u683c\", \"\u6280\u8853\", \"\u8a2d\u8a08\", \"\u7cfb\u7d71\", \"\u8cc7\u6599\u5eab\",\n    \"\u90e8\u7f72\", \"\u5354\u5b9a\", \"\u4ecb\u9762\", \"\u6587\u4ef6\", \"\u6587\u6a94\",\n    \"\u6d41\u7a0b\u5716\", \"\u5e8f\u5217\u5716\", \"\u8aaa\u660e\"\n  ],\n  \"task_keywords\": [\n    \"kanban\", \"board\", \"sprint\", \"backlog\", \"todo\", \"to-do\",\n    \"task\", \"ticket\", \"issue\", \"bug\", \"epic\", \"story\",\n    \"standup\", \"stand-up\", \"retrospective\", \"retro\",\n    \"meeting\", \"minutes\", \"agenda\", \"action item\",\n    \"weekly\", \"daily\", \"monthly\",\n    \"\u5f85\u8fa6\", \"\u770b\u677f\", \"\u4efb\u52d9\", \"\u8ffd\u8e64\", \"\u9032\u5ea6\",\n    \"\u6703\u8b70\", \"\u9031\u5831\", \"\u65e5\u5831\", \"\u6708\u5831\",\n    \"\u56de\u9867\", \"\u7ad9\u6703\"\n  ],\n  \"include_paths\": [],\n  \"exclude_paths\": [],\n  \"keep_properties\": true,\n  \"assets_dir_name\": \"assets\",\n  \"strip_uuid\": true,\n  \"conflict_strategy\": \"rename\"\n}\n"}, {"name": "notion_to_obsidian.py", "type": "text", "content": "\"\"\"\nNotion \u532f\u51fa\u6a94\u6848\u9078\u64c7\u6027\u9077\u79fb\u81f3 Obsidian \u5de5\u5177\n\n\u529f\u80fd\uff1a\n- \u6383\u63cf Notion \u532f\u51fa\u76ee\u9304\uff0c\u4f9d\u64da\u95dc\u9375\u5b57\u8207\u7d50\u69cb\u8fa8\u8b58\u6280\u8853\u6587\u4ef6 vs \u4efb\u52d9\u8ffd\u8e64\n- \u53ea\u9077\u79fb\u6280\u8853\u6587\u4ef6\uff08\u67b6\u69cb\u3001API \u898f\u683c\u3001\u8a2d\u8a08\u6587\u4ef6\u7b49\uff09\n- \u8df3\u904e\u4efb\u52d9\u8ffd\u8e64\uff08kanban\u3001\u5f85\u8fa6\u6e05\u55ae\u3001sprint \u7b49\uff09\n- \u5716\u7247\u96c6\u4e2d\u5230\u5404\u5206\u985e\u76ee\u9304\u7684 assets/ \u8cc7\u6599\u593e\n- \u81ea\u52d5\u4fee\u6b63 Markdown \u4e2d\u7684\u5716\u7247\u9023\u7d50\u8def\u5f91\n- \u6e05\u7406 Notion \u7279\u6709\u7684 UUID \u6a94\u540d\u5f8c\u7db4\n- \u7522\u751f\u9077\u79fb\u5831\u544a\n\n\u7528\u6cd5\uff1a\n    python notion_to_obsidian.py <notion_export_dir> <obsidian_vault_dir> [--dry-run] [--config config.yaml]\n\"\"\"\n\nimport os\nimport re\nimport sys\nimport json\nimport shutil\nimport hashlib\nimport logging\nimport argparse\nfrom pathlib import Path\nfrom dataclasses import dataclass, field, asdict\nfrom typing import Optional\nfrom urllib.parse import unquote\n\n# ---------------------------------------------------------------------------\n# \u5e38\u6578\u5b9a\u7fa9\n# ---------------------------------------------------------------------------\n\n# Notion \u532f\u51fa\u6a94\u540d\u5e38\u5e36\u7684 UUID \u5f8c\u7db4 pattern\uff0832 hex chars\uff09\nNOTION_UUID_SUFFIX = re.compile(r\"\\s+[0-9a-f]{32}$\", re.IGNORECASE)\n\n# \u5716\u7247\u526f\u6a94\u540d\nIMAGE_EXTENSIONS = {\".png\", \".jpg\", \".jpeg\", \".gif\", \".svg\", \".webp\", \".bmp\", \".ico\"}\n\n# \u9810\u8a2d\u5206\u985e\u898f\u5247 ----- \u6280\u8853\u6587\u4ef6\u95dc\u9375\u5b57\uff08\u547d\u4e2d => \u9077\u79fb\uff09\nDEFAULT_TECH_KEYWORDS = [\n    \"architecture\",\n    \"api\",\n    \"spec\",\n    \"specification\",\n    \"design\",\n    \"technical\",\n    \"system\",\n    \"schema\",\n    \"database\",\n    \"db\",\n    \"infrastructure\",\n    \"deployment\",\n    \"devops\",\n    \"ci\",\n    \"cd\",\n    \"protocol\",\n    \"interface\",\n    \"sdk\",\n    \"library\",\n    \"guide\",\n    \"reference\",\n    \"documentation\",\n    \"doc\",\n    \"diagram\",\n    \"flow\",\n    \"sequence\",\n    \"erd\",\n    # \u4e2d\u6587\u95dc\u9375\u5b57\n    \"\u67b6\u69cb\",\n    \"\u898f\u683c\",\n    \"\u6280\u8853\",\n    \"\u8a2d\u8a08\",\n    \"\u7cfb\u7d71\",\n    \"\u8cc7\u6599\u5eab\",\n    \"\u90e8\u7f72\",\n    \"\u5354\u5b9a\",\n    \"\u4ecb\u9762\",\n    \"\u6587\u4ef6\",\n    \"\u6587\u6a94\",\n    \"\u6d41\u7a0b\u5716\",\n    \"\u5e8f\u5217\u5716\",\n    \"\u8aaa\u660e\",\n]\n\n# \u9810\u8a2d\u5206\u985e\u898f\u5247 ----- \u4efb\u52d9\u8ffd\u8e64\u95dc\u9375\u5b57\uff08\u547d\u4e2d => \u8df3\u904e\uff09\nDEFAULT_TASK_KEYWORDS = [\n    \"kanban\",\n    \"board\",\n    \"sprint\",\n    \"backlog\",\n    \"todo\",\n    \"to-do\",\n    \"task\",\n    \"ticket\",\n    \"issue\",\n    \"bug\",\n    \"epic\",\n    \"story\",\n    \"standup\",\n    \"stand-up\",\n    \"retrospective\",\n    \"retro\",\n    \"meeting\",\n    \"minutes\",\n    \"agenda\",\n    \"action item\",\n    \"weekly\",\n    \"daily\",\n    \"monthly\",\n    # \u4e2d\u6587\u95dc\u9375\u5b57\n    \"\u5f85\u8fa6\",\n    \"\u770b\u677f\",\n    \"\u4efb\u52d9\",\n    \"\u8ffd\u8e64\",\n    \"\u9032\u5ea6\",\n    \"\u6703\u8b70\",\n    \"\u9031\u5831\",\n    \"\u65e5\u5831\",\n    \"\u6708\u5831\",\n    \"\u56de\u9867\",\n    \"\u7ad9\u6703\",\n]\n\n# Notion \u5167\u90e8\u9023\u7d50 pattern\nNOTION_LINK_PATTERN = re.compile(\n    r\"\\[([^\\]]*)\\]\\((?:https?://www\\.notion\\.so/[^\\)]*|/[^\\)]*)\\)\"\n)\n\n# Markdown \u5716\u7247\u5f15\u7528 pattern\uff08\u542b HTML img \u6a19\u7c64\uff09\nMD_IMAGE_PATTERN = re.compile(r\"!\\[([^\\]]*)\\]\\(([^)]+)\\)\")\nHTML_IMAGE_PATTERN = re.compile(\n    r'<img\\s+[^>]*src=[\"\\']([^\"\\']+)[\"\\'][^>]*/?>',\n    re.IGNORECASE,\n)\n\n# Notion CSV \u8cc7\u6599\u5eab\u532f\u51fa pattern\nCSV_DB_PATTERN = re.compile(r\".*\\.csv$\", re.IGNORECASE)\n\n\n# ---------------------------------------------------------------------------\n# \u8cc7\u6599\u7d50\u69cb\n# ---------------------------------------------------------------------------\n\n\n@dataclass\nclass MigrationConfig:\n    \"\"\"\u9077\u79fb\u8a2d\u5b9a\"\"\"\n\n    tech_keywords: list = field(default_factory=lambda: list(DEFAULT_TECH_KEYWORDS))\n    task_keywords: list = field(default_factory=lambda: list(DEFAULT_TASK_KEYWORDS))\n    # \u984d\u5916\u767d\u540d\u55ae\u8def\u5f91\uff08\u5f37\u5236\u9077\u79fb\uff09\n    include_paths: list = field(default_factory=list)\n    # \u984d\u5916\u9ed1\u540d\u55ae\u8def\u5f91\uff08\u5f37\u5236\u6392\u9664\uff09\n    exclude_paths: list = field(default_factory=list)\n    # \u662f\u5426\u4fdd\u7559 Notion \u5c6c\u6027\u5340\u584a\uff08\u9801\u9762\u9802\u90e8\u7684 property table\uff09\n    keep_properties: bool = True\n    # assets \u8cc7\u6599\u593e\u540d\u7a31\n    assets_dir_name: str = \"assets\"\n    # \u662f\u5426\u53bb\u9664 Notion UUID \u5f8c\u7db4\n    strip_uuid: bool = True\n    # \u885d\u7a81\u8655\u7406\u7b56\u7565: skip | overwrite | rename\n    conflict_strategy: str = \"rename\"\n\n\n@dataclass\nclass MigrationStats:\n    \"\"\"\u9077\u79fb\u7d71\u8a08\"\"\"\n\n    total_scanned: int = 0\n    tech_docs_migrated: int = 0\n    task_docs_skipped: int = 0\n    ambiguous_skipped: int = 0\n    images_migrated: int = 0\n    images_deduplicated: int = 0\n    links_rewritten: int = 0\n    errors: list = field(default_factory=list)\n\n\n# ---------------------------------------------------------------------------\n# \u5de5\u5177\u51fd\u6578\n# ---------------------------------------------------------------------------\n\n\ndef setup_logging(verbose: bool = False) -> logging.Logger:\n    \"\"\"\u8a2d\u5b9a logging\"\"\"\n    level = logging.DEBUG if verbose else logging.INFO\n    logger = logging.getLogger(\"notion2obsidian\")\n    logger.setLevel(level)\n    handler = logging.StreamHandler()\n    handler.setFormatter(logging.Formatter(\"[%(levelname)s] %(message)s\"))\n    if not logger.handlers:\n        logger.addHandler(handler)\n    return logger\n\n\ndef strip_notion_uuid(name: str) -> str:\n    \"\"\"\u79fb\u9664 Notion \u532f\u51fa\u6a94\u6848\u540d\u7a31\u4e2d\u7684 UUID \u5f8c\u7db4\n\n    \u4f8b\u5982: \"API Reference 8a3b2c1d4e5f67890123456789abcdef\" => \"API Reference\"\n    \"\"\"\n    return NOTION_UUID_SUFFIX.sub(\"\", name).strip()\n\n\ndef normalize_filename(name: str, strip_uuid: bool = True) -> str:\n    \"\"\"\u6b63\u898f\u5316\u6a94\u6848\u540d\u7a31\uff0c\u4f7f\u5176\u9069\u5408 Obsidian\"\"\"\n    if strip_uuid:\n        name = strip_notion_uuid(name)\n    # URL decode\n    name = unquote(name)\n    # \u79fb\u9664\u4e0d\u5b89\u5168\u5b57\u5143\u4f46\u4fdd\u7559\u4e2d\u6587\n    name = re.sub(r'[<>:\"/\\\\|?*]', \"_\", name)\n    # \u591a\u500b\u5e95\u7dda\u5408\u4f75\n    name = re.sub(r\"_+\", \"_\", name)\n    return name.strip(\"_ \")\n\n\ndef compute_file_hash(filepath: Path) -> str:\n    \"\"\"\u8a08\u7b97\u6a94\u6848 SHA256\uff08\u7528\u65bc\u5716\u7247\u53bb\u91cd\uff09\"\"\"\n    sha = hashlib.sha256()\n    with open(filepath, \"rb\") as f:\n        for chunk in iter(lambda: f.read(8192), b\"\"):\n            sha.update(chunk)\n    return sha.hexdigest()\n\n\ndef load_config(config_path: Optional[str]) -> MigrationConfig:\n    \"\"\"\u8f09\u5165\u8a2d\u5b9a\u6a94\uff08\u652f\u63f4 YAML \u6216 JSON\uff09\"\"\"\n    if not config_path:\n        return MigrationConfig()\n\n    path = Path(config_path)\n    if not path.exists():\n        raise FileNotFoundError(f\"\u8a2d\u5b9a\u6a94\u4e0d\u5b58\u5728: {config_path}\")\n\n    with open(path, \"r\", encoding=\"utf-8\") as f:\n        if path.suffix in (\".yaml\", \".yml\"):\n            try:\n                import yaml\n\n                data = yaml.safe_load(f)\n            except ImportError:\n                raise ImportError(\n                    \"\u9700\u8981 PyYAML \u5957\u4ef6\u4f86\u8b80\u53d6 YAML \u8a2d\u5b9a\u6a94: pip install pyyaml\"\n                )\n        else:\n            data = json.load(f)\n\n    cfg = MigrationConfig()\n    if data:\n        for key, value in data.items():\n            if hasattr(cfg, key):\n                setattr(cfg, key, value)\n    return cfg\n\n\n# ---------------------------------------------------------------------------\n# \u5206\u985e\u5f15\u64ce\n# ---------------------------------------------------------------------------\n\n\nclass DocumentClassifier:\n    \"\"\"\u8fa8\u8b58 Notion \u9801\u9762\u5c6c\u65bc\u6280\u8853\u6587\u4ef6\u6216\u4efb\u52d9\u8ffd\u8e64\"\"\"\n\n    def __init__(self, config: MigrationConfig, logger: logging.Logger):\n        self._config = config\n        self._logger = logger\n        # \u9810\u7de8\u8b6f keyword pattern\n        self._tech_pattern = self._build_pattern(config.tech_keywords)\n        self._task_pattern = self._build_pattern(config.task_keywords)\n\n    @staticmethod\n    def _build_pattern(keywords: list) -> re.Pattern:\n        escaped = [re.escape(kw) for kw in keywords]\n        return re.compile(\"|\".join(escaped), re.IGNORECASE)\n\n    def classify(self, filepath: Path, content: Optional[str] = None) -> str:\n        \"\"\"\u5206\u985e\u6587\u4ef6\n\n        \u56de\u50b3\u503c:\n            \"tech\"     - \u6280\u8853\u6587\u4ef6\uff0c\u61c9\u9077\u79fb\n            \"task\"     - \u4efb\u52d9\u8ffd\u8e64\uff0c\u61c9\u8df3\u904e\n            \"ambiguous\" - \u7121\u6cd5\u5224\u5b9a\uff08\u9810\u8a2d\u8df3\u904e\uff0c\u4f46\u8a18\u9304\uff09\n        \"\"\"\n        rel_path = str(filepath)\n\n        # 1. \u767d\u540d\u55ae/\u9ed1\u540d\u55ae\u512a\u5148\n        for pattern in self._config.include_paths:\n            if re.search(pattern, rel_path, re.IGNORECASE):\n                self._logger.debug(f\"  \u767d\u540d\u55ae\u547d\u4e2d: {filepath.name}\")\n                return \"tech\"\n\n        for pattern in self._config.exclude_paths:\n            if re.search(pattern, rel_path, re.IGNORECASE):\n                self._logger.debug(f\"  \u9ed1\u540d\u55ae\u547d\u4e2d: {filepath.name}\")\n                return \"task\"\n\n        # 2. CSV \u8cc7\u6599\u5eab\u532f\u51fa => \u901a\u5e38\u662f\u4efb\u52d9\u8cc7\u6599\u5eab\n        if CSV_DB_PATTERN.match(filepath.name):\n            self._logger.debug(f\"  CSV \u8cc7\u6599\u5eab\u532f\u51fa\uff0c\u8996\u70ba\u4efb\u52d9: {filepath.name}\")\n            return \"task\"\n\n        # 3. \u8def\u5f91 + \u6a94\u540d\u95dc\u9375\u5b57\u6bd4\u5c0d\n        search_text = rel_path\n        if content:\n            # \u53ea\u53d6\u524d 2000 \u5b57\u505a\u5206\u985e\uff08\u6548\u80fd\u8003\u91cf\uff09\n            search_text += \" \" + content[:2000]\n\n        tech_hits = len(self._tech_pattern.findall(search_text))\n        task_hits = len(self._task_pattern.findall(search_text))\n\n        self._logger.debug(\n            f\"  \u5206\u985e [{filepath.name}]: tech={tech_hits}, task={task_hits}\"\n        )\n\n        if tech_hits > 0 and task_hits == 0:\n            return \"tech\"\n        if task_hits > 0 and tech_hits == 0:\n            return \"task\"\n        if tech_hits > task_hits:\n            return \"tech\"\n        if task_hits > tech_hits:\n            return \"task\"\n\n        # \u540c\u5206\u6216\u90fd\u6c92\u547d\u4e2d\n        return \"ambiguous\"\n\n\n# ---------------------------------------------------------------------------\n# Markdown \u8f49\u63db\u5668\n# ---------------------------------------------------------------------------\n\n\nclass MarkdownTransformer:\n    \"\"\"\u8f49\u63db Notion Markdown \u70ba Obsidian \u683c\u5f0f\"\"\"\n\n    def __init__(self, config: MigrationConfig, logger: logging.Logger):\n        self._config = config\n        self._logger = logger\n        self._links_rewritten = 0\n\n    @property\n    def links_rewritten(self) -> int:\n        return self._links_rewritten\n\n    def transform(\n        self,\n        content: str,\n        source_dir: Path,\n        target_dir: Path,\n        assets_rel_path: str,\n    ) -> str:\n        \"\"\"\u8f49\u63db Markdown \u5167\u5bb9\"\"\"\n        content = self._fix_image_links(content, source_dir, assets_rel_path)\n        content = self._convert_notion_links_to_wikilinks(content)\n        content = self._fix_callout_blocks(content)\n        content = self._clean_notion_artifacts(content)\n        return content\n\n    def _fix_image_links(\n        self, content: str, source_dir: Path, assets_rel_path: str\n    ) -> str:\n        \"\"\"\u4fee\u6b63\u5716\u7247\u9023\u7d50\u6307\u5411 assets \u8cc7\u6599\u593e\"\"\"\n\n        def replace_md_image(match):\n            alt_text = match.group(1)\n            img_path = match.group(2)\n\n            # \u8df3\u904e\u5916\u90e8 URL\n            if img_path.startswith((\"http://\", \"https://\")):\n                return match.group(0)\n\n            # \u89e3\u78bc\u4e26\u53d6\u5f97\u6a94\u540d\n            decoded = unquote(img_path)\n            img_name = Path(decoded).name\n            img_name = (\n                normalize_filename(Path(img_name).stem, self._config.strip_uuid)\n                + Path(img_name).suffix\n            )\n\n            new_path = f\"{assets_rel_path}/{img_name}\"\n            self._links_rewritten += 1\n            return f\"![{alt_text}]({new_path})\"\n\n        content = MD_IMAGE_PATTERN.sub(replace_md_image, content)\n\n        def replace_html_image(match):\n            img_path = match.group(1)\n            if img_path.startswith((\"http://\", \"https://\")):\n                return match.group(0)\n\n            decoded = unquote(img_path)\n            img_name = Path(decoded).name\n            img_name = (\n                normalize_filename(Path(img_name).stem, self._config.strip_uuid)\n                + Path(img_name).suffix\n            )\n\n            new_path = f\"{assets_rel_path}/{img_name}\"\n            self._links_rewritten += 1\n            # \u8f49\u63db\u70ba Markdown \u683c\u5f0f\n            return f\"![]({new_path})\"\n\n        content = HTML_IMAGE_PATTERN.sub(replace_html_image, content)\n        return content\n\n    def _convert_notion_links_to_wikilinks(self, content: str) -> str:\n        \"\"\"\u5c07 Notion \u5167\u90e8\u9023\u7d50\u8f49\u70ba Obsidian wiki link\"\"\"\n\n        def replace_link(match):\n            display_text = match.group(1)\n            clean_name = (\n                strip_notion_uuid(display_text)\n                if self._config.strip_uuid\n                else display_text\n            )\n            self._links_rewritten += 1\n            if clean_name == display_text:\n                return f\"[[{clean_name}]]\"\n            return f\"[[{clean_name}|{display_text}]]\"\n\n        return NOTION_LINK_PATTERN.sub(replace_link, content)\n\n    @staticmethod\n    def _fix_callout_blocks(content: str) -> str:\n        \"\"\"\u5c07 Notion callout \u683c\u5f0f\u8f49\u70ba Obsidian callout\"\"\"\n        # Notion: > emoji text  =>  Obsidian: > [!note] text\n        callout_pattern = re.compile(\n            r\"^(>\\s*)([\\U0001F300-\\U0001FAFF\\u2600-\\u27BF])\\s*(.*)$\",\n            re.MULTILINE,\n        )\n\n        emoji_to_type = {\n            \"\\u2757\": \"important\",\n            \"\\u26a0\": \"warning\",\n            \"\\U0001f4a1\": \"tip\",\n            \"\\u2139\": \"info\",\n            \"\\U0001f6a8\": \"danger\",\n            \"\\u2705\": \"success\",\n            \"\\u274c\": \"failure\",\n            \"\\u2753\": \"question\",\n            \"\\U0001f4dd\": \"note\",\n        }\n\n        def replace_callout(m):\n            prefix = m.group(1)\n            emoji = m.group(2)\n            text = m.group(3)\n            callout_type = emoji_to_type.get(emoji, \"note\")\n            return f\"{prefix}[!{callout_type}] {text}\"\n\n        return callout_pattern.sub(replace_callout, content)\n\n    @staticmethod\n    def _clean_notion_artifacts(content: str) -> str:\n        \"\"\"\u6e05\u7406 Notion \u7279\u6709\u7684\u532f\u51fa\u6b98\u7559\"\"\"\n        # \u79fb\u9664\u7a7a\u7684 property table\n        content = re.sub(\n            r\"^\\|.*\\|\\s*\\n\\|[-\\s|]+\\|\\s*\\n(\\|.*\\|\\s*\\n)*\",\n            \"\",\n            content,\n            count=1,\n        )\n        # \u79fb\u9664\u9023\u7e8c\u7a7a\u884c\uff08\u8d85\u904e 2 \u884c\uff09\n        content = re.sub(r\"\\n{3,}\", \"\\n\\n\", content)\n        return content.strip() + \"\\n\"\n\n\n# ---------------------------------------------------------------------------\n# \u9077\u79fb\u5f15\u64ce\n# ---------------------------------------------------------------------------\n\n\nclass NotionToObsidianMigrator:\n    \"\"\"\u4e3b\u8981\u9077\u79fb\u908f\u8f2f\"\"\"\n\n    def __init__(\n        self,\n        source_dir: Path,\n        target_dir: Path,\n        config: MigrationConfig,\n        dry_run: bool = False,\n        verbose: bool = False,\n    ):\n        self._source = source_dir\n        self._target = target_dir\n        self._config = config\n        self._dry_run = dry_run\n        self._logger = setup_logging(verbose)\n        self._stats = MigrationStats()\n        self._classifier = DocumentClassifier(config, self._logger)\n        self._transformer = MarkdownTransformer(config, self._logger)\n        self._image_hashes: dict[str, Path] = {}  # hash -> target path\uff08\u53bb\u91cd\u7528\uff09\n\n    def run(self) -> MigrationStats:\n        \"\"\"\u57f7\u884c\u9077\u79fb\"\"\"\n        self._logger.info(f\"\u4f86\u6e90\u76ee\u9304: {self._source}\")\n        self._logger.info(f\"\u76ee\u6a19\u76ee\u9304: {self._target}\")\n        if self._dry_run:\n            self._logger.info(\"** DRY RUN \u6a21\u5f0f - \u4e0d\u6703\u5be6\u969b\u5beb\u5165\u6a94\u6848 **\")\n\n        if not self._source.exists():\n            raise FileNotFoundError(f\"\u4f86\u6e90\u76ee\u9304\u4e0d\u5b58\u5728: {self._source}\")\n\n        # \u5efa\u7acb\u76ee\u6a19\u6839\u76ee\u9304\n        if not self._dry_run:\n            self._target.mkdir(parents=True, exist_ok=True)\n\n        # \u6383\u63cf\u6240\u6709 Markdown \u6a94\u6848\n        md_files = sorted(self._source.rglob(\"*.md\"))\n        self._logger.info(f\"\u627e\u5230 {len(md_files)} \u500b Markdown \u6a94\u6848\")\n\n        for md_file in md_files:\n            self._process_file(md_file)\n\n        # \u66f4\u65b0\u9023\u7d50\u7d71\u8a08\n        self._stats.links_rewritten = self._transformer.links_rewritten\n\n        # \u7522\u751f\u5831\u544a\n        self._generate_report()\n        return self._stats\n\n    def _process_file(self, filepath: Path):\n        \"\"\"\u8655\u7406\u55ae\u4e00 Markdown \u6a94\u6848\"\"\"\n        self._stats.total_scanned += 1\n        rel_path = filepath.relative_to(self._source)\n        self._logger.info(f\"\u6383\u63cf: {rel_path}\")\n\n        # \u8b80\u53d6\u5167\u5bb9\n        try:\n            content = filepath.read_text(encoding=\"utf-8\")\n        except UnicodeDecodeError:\n            try:\n                content = filepath.read_text(encoding=\"utf-8-sig\")\n            except Exception as e:\n                self._logger.error(f\"  \u7121\u6cd5\u8b80\u53d6: {e}\")\n                self._stats.errors.append({\"file\": str(rel_path), \"error\": str(e)})\n                return\n\n        # \u5206\u985e\n        classification = self._classifier.classify(filepath, content)\n\n        if classification == \"task\":\n            self._logger.info(f\"  => \u8df3\u904e\uff08\u4efb\u52d9\u8ffd\u8e64\uff09\")\n            self._stats.task_docs_skipped += 1\n            return\n\n        if classification == \"ambiguous\":\n            self._logger.info(f\"  => \u8df3\u904e\uff08\u7121\u6cd5\u5224\u5b9a\uff0c\u9810\u8a2d\u6392\u9664\uff09\")\n            self._stats.ambiguous_skipped += 1\n            return\n\n        # tech => \u9077\u79fb\n        self._logger.info(f\"  => \u9077\u79fb\uff08\u6280\u8853\u6587\u4ef6\uff09\")\n        self._migrate_document(filepath, content, rel_path)\n\n    def _migrate_document(self, filepath: Path, content: str, rel_path: Path):\n        \"\"\"\u9077\u79fb\u55ae\u4e00\u6280\u8853\u6587\u4ef6\"\"\"\n        # \u8a08\u7b97\u76ee\u6a19\u8def\u5f91\n        target_rel = self._compute_target_path(rel_path)\n        target_file = self._target / target_rel\n        target_dir = target_file.parent\n        assets_dir = target_dir / self._config.assets_dir_name\n\n        # assets \u7684\u76f8\u5c0d\u8def\u5f91\uff08\u7d66 Markdown \u9023\u7d50\u7528\uff09\n        assets_rel = self._config.assets_dir_name\n\n        # \u8f49\u63db Markdown\n        transformed = self._transformer.transform(\n            content, filepath.parent, target_dir, assets_rel\n        )\n\n        # \u8655\u7406\u5716\u7247\n        self._migrate_images(filepath.parent, assets_dir, rel_path)\n\n        # \u5beb\u5165\u6a94\u6848\n        if not self._dry_run:\n            target_dir.mkdir(parents=True, exist_ok=True)\n            target_file = self._resolve_conflict(target_file)\n            target_file.write_text(transformed, encoding=\"utf-8\")\n\n        self._logger.info(f\"  \u5beb\u5165: {target_rel}\")\n        self._stats.tech_docs_migrated += 1\n\n    def _compute_target_path(self, rel_path: Path) -> Path:\n        \"\"\"\u8a08\u7b97\u76ee\u6a19\u8def\u5f91\uff08\u6b63\u898f\u5316\u540d\u7a31\uff09\"\"\"\n        parts = []\n        for part in rel_path.parts:\n            if part == rel_path.name:\n                # \u6a94\u6848\u672c\u8eab\n                stem = normalize_filename(Path(part).stem, self._config.strip_uuid)\n                parts.append(stem + \".md\")\n            else:\n                # \u76ee\u9304\n                parts.append(normalize_filename(part, self._config.strip_uuid))\n        return Path(*parts) if parts else rel_path\n\n    def _migrate_images(self, source_dir: Path, assets_dir: Path, rel_path: Path):\n        \"\"\"\u9077\u79fb\u8a72\u6587\u4ef6\u76f8\u95dc\u7684\u5716\u7247\u5230 assets \u8cc7\u6599\u593e\"\"\"\n        # \u641c\u5c0b\u4f86\u6e90\u76ee\u9304\u53ca\u5176\u5b50\u76ee\u9304\u4e2d\u7684\u5716\u7247\n        for img_file in self._find_images(source_dir):\n            img_hash = compute_file_hash(img_file)\n\n            if img_hash in self._image_hashes:\n                self._logger.debug(f\"  \u5716\u7247\u53bb\u91cd: {img_file.name}\")\n                self._stats.images_deduplicated += 1\n                continue\n\n            # \u6b63\u898f\u5316\u5716\u7247\u540d\u7a31\n            img_name = (\n                normalize_filename(img_file.stem, self._config.strip_uuid)\n                + img_file.suffix\n            )\n\n            target_img = assets_dir / img_name\n\n            if not self._dry_run:\n                assets_dir.mkdir(parents=True, exist_ok=True)\n                target_img = self._resolve_conflict(target_img)\n                shutil.copy2(img_file, target_img)\n\n            self._image_hashes[img_hash] = target_img\n            self._stats.images_migrated += 1\n            self._logger.debug(f\"  \u5716\u7247: {img_file.name} -> {target_img}\")\n\n    def _find_images(self, directory: Path) -> list[Path]:\n        \"\"\"\u905e\u8ff4\u641c\u5c0b\u76ee\u9304\u4e2d\u7684\u5716\u7247\"\"\"\n        images = []\n        if not directory.exists():\n            return images\n\n        for item in directory.iterdir():\n            if item.is_file() and item.suffix.lower() in IMAGE_EXTENSIONS:\n                images.append(item)\n            elif item.is_dir():\n                # Notion \u5e38\u628a\u5716\u7247\u653e\u5728\u540c\u540d\u5b50\u76ee\u9304\u4e2d\n                images.extend(self._find_images(item))\n        return images\n\n    def _resolve_conflict(self, target: Path) -> Path:\n        \"\"\"\u8655\u7406\u6a94\u6848\u540d\u7a31\u885d\u7a81\"\"\"\n        if not target.exists():\n            return target\n\n        strategy = self._config.conflict_strategy\n\n        if strategy == \"overwrite\":\n            return target\n\n        if strategy == \"skip\":\n            self._logger.info(f\"  \u8df3\u904e\uff08\u6a94\u6848\u5df2\u5b58\u5728\uff09: {target.name}\")\n            return target  # \u547c\u53eb\u7aef\u4e0d\u61c9\u5beb\u5165\uff0c\u4f46\u6b64\u8655\u7c21\u5316\u8655\u7406\n\n        # rename \u7b56\u7565\n        stem = target.stem\n        suffix = target.suffix\n        parent = target.parent\n        counter = 1\n        while target.exists():\n            target = parent / f\"{stem}_{counter}{suffix}\"\n            counter += 1\n        return target\n\n    def _generate_report(self):\n        \"\"\"\u7522\u751f\u9077\u79fb\u5831\u544a\"\"\"\n        report_data = {\n            \"source\": str(self._source),\n            \"target\": str(self._target),\n            \"dry_run\": self._dry_run,\n            \"stats\": asdict(self._stats),\n            \"config\": asdict(self._config),\n        }\n\n        self._logger.info(\"\")\n        self._logger.info(\"=\" * 60)\n        self._logger.info(\"\u9077\u79fb\u5831\u544a\")\n        self._logger.info(\"=\" * 60)\n        self._logger.info(f\"  \u6383\u63cf\u6a94\u6848\u6578:     {self._stats.total_scanned}\")\n        self._logger.info(f\"  \u6280\u8853\u6587\u4ef6\u9077\u79fb:   {self._stats.tech_docs_migrated}\")\n        self._logger.info(f\"  \u4efb\u52d9\u6587\u4ef6\u8df3\u904e:   {self._stats.task_docs_skipped}\")\n        self._logger.info(f\"  \u7121\u6cd5\u5224\u5b9a\u8df3\u904e:   {self._stats.ambiguous_skipped}\")\n        self._logger.info(f\"  \u5716\u7247\u9077\u79fb:       {self._stats.images_migrated}\")\n        self._logger.info(f\"  \u5716\u7247\u53bb\u91cd:       {self._stats.images_deduplicated}\")\n        self._logger.info(f\"  \u9023\u7d50\u91cd\u5beb:       {self._stats.links_rewritten}\")\n        if self._stats.errors:\n            self._logger.info(f\"  \u932f\u8aa4\u6578:         {len(self._stats.errors)}\")\n        self._logger.info(\"=\" * 60)\n\n        # \u5beb\u5165 JSON \u5831\u544a\n        if not self._dry_run:\n            report_path = self._target / \"_migration_report.json\"\n            report_path.write_text(\n                json.dumps(report_data, ensure_ascii=False, indent=2),\n                encoding=\"utf-8\",\n            )\n            self._logger.info(f\"\u5831\u544a\u5df2\u5beb\u5165: {report_path}\")\n\n\n# ---------------------------------------------------------------------------\n# CLI \u5165\u53e3\n# ---------------------------------------------------------------------------\n\n\ndef main():\n    parser = argparse.ArgumentParser(\n        description=\"Notion \u532f\u51fa\u9078\u64c7\u6027\u9077\u79fb\u81f3 Obsidian\uff08\u50c5\u6280\u8853\u6587\u4ef6\uff09\",\n        formatter_class=argparse.RawDescriptionHelpFormatter,\n        epilog=\"\"\"\n\u7bc4\u4f8b:\n  # \u57fa\u672c\u9077\u79fb\n  python notion_to_obsidian.py ./notion-export ./obsidian-vault\n\n  # \u9810\u89bd\u6a21\u5f0f\uff08\u4e0d\u5be6\u969b\u5beb\u5165\uff09\n  python notion_to_obsidian.py ./notion-export ./obsidian-vault --dry-run\n\n  # \u4f7f\u7528\u81ea\u8a02\u8a2d\u5b9a\u6a94\n  python notion_to_obsidian.py ./notion-export ./obsidian-vault --config my_config.json\n\n  # \u8a73\u7d30\u8f38\u51fa\n  python notion_to_obsidian.py ./notion-export ./obsidian-vault -v\n        \"\"\",\n    )\n    parser.add_argument(\"source\", help=\"Notion \u532f\u51fa\u76ee\u9304\u8def\u5f91\")\n    parser.add_argument(\"target\", help=\"Obsidian vault \u76ee\u6a19\u76ee\u9304\u8def\u5f91\")\n    parser.add_argument(\n        \"--dry-run\",\n        action=\"store_true\",\n        help=\"\u9810\u89bd\u6a21\u5f0f\uff0c\u53ea\u986f\u793a\u6703\u505a\u4ec0\u9ebc\u4f46\u4e0d\u5be6\u969b\u57f7\u884c\",\n    )\n    parser.add_argument(\n        \"--config\",\n        help=\"\u8a2d\u5b9a\u6a94\u8def\u5f91\uff08JSON \u6216 YAML\uff09\",\n    )\n    parser.add_argument(\n        \"-v\",\n        \"--verbose\",\n        action=\"store_true\",\n        help=\"\u986f\u793a\u8a73\u7d30\u9664\u932f\u8a0a\u606f\",\n    )\n    parser.add_argument(\n        \"--conflict\",\n        choices=[\"skip\", \"overwrite\", \"rename\"],\n        default=\"rename\",\n        help=\"\u6a94\u6848\u885d\u7a81\u8655\u7406\u7b56\u7565\uff08\u9810\u8a2d: rename\uff09\",\n    )\n\n    args = parser.parse_args()\n\n    # \u8f09\u5165\u8a2d\u5b9a\n    config = load_config(args.config)\n    config.conflict_strategy = args.conflict\n\n    # \u57f7\u884c\u9077\u79fb\n    migrator = NotionToObsidianMigrator(\n        source_dir=Path(args.source).resolve(),\n        target_dir=Path(args.target).resolve(),\n        config=config,\n        dry_run=args.dry_run,\n        verbose=args.verbose,\n    )\n\n    try:\n        stats = migrator.run()\n        if stats.errors:\n            sys.exit(1)\n    except Exception as e:\n        print(f\"\u9077\u79fb\u5931\u6557: {e}\", file=sys.stderr)\n        sys.exit(2)\n\n\nif __name__ == \"__main__\":\n    main()\n"}, {"name": "response.md", "type": "text", "content": "# Notion \u532f\u51fa\u9078\u64c7\u6027\u9077\u79fb\u81f3 Obsidian - \u9077\u79fb\u8173\u672c\n\n## \u6982\u8ff0\n\n\u9019\u500b Python \u8173\u672c\u80fd\u5f9e Notion \u532f\u51fa\u7684\u76ee\u9304\u4e2d**\u53ea\u9078\u64c7\u6280\u8853\u6587\u4ef6**\u9077\u79fb\u5230 Obsidian vault\uff0c\u8df3\u904e\u4efb\u52d9\u8ffd\u8e64\u985e\u7684\u9801\u9762\uff08kanban\u3001\u5f85\u8fa6\u6e05\u55ae\u7b49\uff09\uff0c\u4e26\u81ea\u52d5\u6574\u7406\u5716\u7247\u5230\u5404\u5206\u985e\u76ee\u9304\u7684 `assets/` \u8cc7\u6599\u593e\u3002\n\n## \u7522\u51fa\u6a94\u6848\n\n| \u6a94\u6848 | \u8aaa\u660e |\n|------|------|\n| `notion_to_obsidian.py` | \u4e3b\u8981\u9077\u79fb\u8173\u672c\uff08\u7d14 Python\uff0c\u7121\u9700\u984d\u5916\u5957\u4ef6\uff09 |\n| `config_example.json` | \u8a2d\u5b9a\u6a94\u7bc4\u4f8b\uff0c\u53ef\u81ea\u8a02\u5206\u985e\u95dc\u9375\u5b57\u8207\u884c\u70ba |\n\n## \u6838\u5fc3\u529f\u80fd\n\n### 1. \u667a\u6167\u5206\u985e\u5f15\u64ce\n\u8173\u672c\u4f7f\u7528**\u96d9\u95dc\u9375\u5b57\u6bd4\u5c0d\u7b56\u7565**\u4f86\u8fa8\u8b58\u6587\u4ef6\u985e\u578b\uff1a\n\n- **\u6280\u8853\u6587\u4ef6\u95dc\u9375\u5b57**\uff1aarchitecture, api, spec, \u67b6\u69cb, \u898f\u683c, \u8a2d\u8a08, \u7cfb\u7d71... \u7b49\n- **\u4efb\u52d9\u8ffd\u8e64\u95dc\u9375\u5b57**\uff1akanban, sprint, todo, \u5f85\u8fa6, \u770b\u677f, \u4efb\u52d9, \u6703\u8b70... \u7b49\n\n\u5206\u985e\u908f\u8f2f\uff1a\n1. \u767d\u540d\u55ae/\u9ed1\u540d\u55ae\u8def\u5f91\u512a\u5148\n2. CSV \u6a94\u6848\u81ea\u52d5\u6b78\u70ba\u4efb\u52d9\u8cc7\u6599\u5eab\n3. \u6bd4\u5c0d\u8def\u5f91 + \u6a94\u540d + \u5167\u5bb9\u524d 2000 \u5b57\n4. \u8a08\u7b97\u5169\u985e\u95dc\u9375\u5b57\u547d\u4e2d\u6578\uff0c\u591a\u8005\u52dd\u51fa\n5. \u7121\u6cd5\u5224\u5b9a\u7684\u9810\u8a2d\u6392\u9664\uff08\u5b89\u5168\u7b56\u7565\uff09\n\n### 2. \u5716\u7247\u6574\u7406\n- \u81ea\u52d5\u6383\u63cf\u6bcf\u500b\u6587\u4ef6\u540c\u7d1a\u76ee\u9304\u53ca\u5b50\u76ee\u9304\u7684\u5716\u7247\n- \u96c6\u4e2d\u5230\u8a72\u5206\u985e\u76ee\u9304\u4e0b\u7684 `assets/` \u8cc7\u6599\u593e\n- **SHA256 \u53bb\u91cd**\uff1a\u76f8\u540c\u5716\u7247\u4e0d\u6703\u8907\u88fd\u591a\u6b21\n- \u81ea\u52d5\u4fee\u6b63 Markdown \u4e2d\u7684\u5716\u7247\u8def\u5f91\n\n### 3. Markdown \u8f49\u63db\n- Notion \u5167\u90e8\u9023\u7d50 \u2192 Obsidian `[[wiki link]]`\n- Notion callout \u5340\u584a \u2192 Obsidian callout \u8a9e\u6cd5\n- HTML `<img>` \u6a19\u7c64 \u2192 Markdown \u5716\u7247\u8a9e\u6cd5\n- \u6e05\u7406 Notion UUID \u5f8c\u7db4\uff08\u4f8b\u5982 `API Reference 8a3b2c1d...` \u2192 `API Reference`\uff09\n- \u79fb\u9664 Notion \u532f\u51fa\u6b98\u7559\u7684\u7a7a property table\n\n### 4. \u885d\u7a81\u8655\u7406\n\u652f\u63f4\u4e09\u7a2e\u7b56\u7565\uff1a\n- `rename`\uff08\u9810\u8a2d\uff09\uff1a\u81ea\u52d5\u52a0\u4e0a `_1`, `_2` \u5f8c\u7db4\n- `skip`\uff1a\u8df3\u904e\u5df2\u5b58\u5728\u7684\u6a94\u6848\n- `overwrite`\uff1a\u76f4\u63a5\u8986\u84cb\n\n## \u4f7f\u7528\u65b9\u5f0f\n\n```bash\n# \u57fa\u672c\u9077\u79fb\npython notion_to_obsidian.py ./notion-export ./obsidian-vault\n\n# \u9810\u89bd\u6a21\u5f0f\uff08\u4e0d\u5be6\u969b\u5beb\u5165\uff0c\u5148\u770b\u6703\u767c\u751f\u4ec0\u9ebc\uff09\npython notion_to_obsidian.py ./notion-export ./obsidian-vault --dry-run\n\n# \u4f7f\u7528\u81ea\u8a02\u8a2d\u5b9a\u6a94\npython notion_to_obsidian.py ./notion-export ./obsidian-vault --config config_example.json\n\n# \u8a73\u7d30\u8f38\u51fa + \u8986\u84cb\u885d\u7a81\u6a94\u6848\npython notion_to_obsidian.py ./notion-export ./obsidian-vault -v --conflict overwrite\n```\n\n## \u9077\u79fb\u5f8c\u7684\u76ee\u9304\u7d50\u69cb\u7bc4\u4f8b\n\n```\nobsidian-vault/\n\u251c\u2500\u2500 Architecture/\n\u2502   \u251c\u2500\u2500 assets/\n\u2502   \u2502   \u251c\u2500\u2500 system-overview.png\n\u2502   \u2502   \u2514\u2500\u2500 sequence-diagram.svg\n\u2502   \u251c\u2500\u2500 System Architecture.md\n\u2502   \u2514\u2500\u2500 Database Schema.md\n\u251c\u2500\u2500 API/\n\u2502   \u251c\u2500\u2500 assets/\n\u2502   \u2502   \u2514\u2500\u2500 api-flow.png\n\u2502   \u251c\u2500\u2500 REST API Specification.md\n\u2502   \u2514\u2500\u2500 Authentication Guide.md\n\u251c\u2500\u2500 Design/\n\u2502   \u251c\u2500\u2500 assets/\n\u2502   \u2502   \u2514\u2500\u2500 wireframe.png\n\u2502   \u2514\u2500\u2500 Technical Design Document.md\n\u2514\u2500\u2500 _migration_report.json\n```\n\n## \u8a2d\u5b9a\u6a94\u8aaa\u660e\n\n`config_example.json` \u4e2d\u53ef\u8abf\u6574\u7684\u9078\u9805\uff1a\n\n| \u6b04\u4f4d | \u578b\u5225 | \u8aaa\u660e |\n|------|------|------|\n| `tech_keywords` | `string[]` | \u6280\u8853\u6587\u4ef6\u8fa8\u8b58\u95dc\u9375\u5b57 |\n| `task_keywords` | `string[]` | \u4efb\u52d9\u8ffd\u8e64\u8fa8\u8b58\u95dc\u9375\u5b57 |\n| `include_paths` | `string[]` | \u767d\u540d\u55ae\u8def\u5f91 regex\uff08\u5f37\u5236\u9077\u79fb\uff09 |\n| `exclude_paths` | `string[]` | \u9ed1\u540d\u55ae\u8def\u5f91 regex\uff08\u5f37\u5236\u6392\u9664\uff09 |\n| `assets_dir_name` | `string` | \u5716\u7247\u8cc7\u6599\u593e\u540d\u7a31\uff08\u9810\u8a2d `assets`\uff09 |\n| `strip_uuid` | `bool` | \u662f\u5426\u79fb\u9664 Notion UUID \u5f8c\u7db4 |\n| `conflict_strategy` | `string` | \u885d\u7a81\u7b56\u7565\uff1askip / overwrite / rename |\n\n## \u8a2d\u8a08\u6c7a\u7b56\n\n1. **\u7d14 Python \u5be6\u4f5c**\uff1a\u4e0d\u4f9d\u8cf4\u7b2c\u4e09\u65b9\u5957\u4ef6\uff08YAML \u8a2d\u5b9a\u6a94\u70ba\u9078\u7528\uff0c\u9700 `pyyaml`\uff09\n2. **\u5b89\u5168\u512a\u5148**\uff1a\u9810\u8a2d dry-run \u5efa\u8b70\u3001ambiguous \u6587\u4ef6\u9810\u8a2d\u6392\u9664\u3001rename \u7b56\u7565\u907f\u514d\u8986\u84cb\n3. **\u6548\u80fd\u8003\u91cf**\uff1a\u5206\u985e\u6642\u53ea\u8b80\u53d6\u524d 2000 \u5b57\u3001\u5716\u7247\u7528 hash \u53bb\u91cd\u907f\u514d\u91cd\u8907\u8907\u88fd\n4. **\u53ef\u64f4\u5145**\uff1a\u95dc\u9375\u5b57\u53ef\u900f\u904e\u8a2d\u5b9a\u6a94\u81ea\u8a02\uff0c\u767d\u9ed1\u540d\u55ae\u652f\u63f4 regex\n"}], "grading": null}, {"id": "eval-3-missing-uuid-debug-with_skill", "prompt": "\u6211\u8dd1\u5b8c\u9077\u79fb\u8173\u672c\u4e86\uff0c\u5927\u90e8\u5206 wiki link \u90fd\u6b63\u78ba\uff0c\u4f46\u6709\u5e7e\u500b\u9801\u9762\u7684\u9023\u7d50\u9084\u662f Markdown \u683c\u5f0f [\u6587\u5b57](\u8def\u5f91.md)\uff0c\u6c92\u6709\u88ab\u8f49\u63db\u6210 [[]] \u683c\u5f0f\uff0c\u6211\u61f7\u7591\u662f\u90a3\u4e9b\u9801\u9762\u7684 UUID \u6c92\u6709\u5728 FILE_MAPPING \u88e1\u9762\u3002\u6211\u8981\u600e\u9ebc\u627e\u5230\u90a3\u4e9b\u907a\u6f0f\u7684 UUID \u7136\u5f8c\u88dc\u4e0a\u53bb\uff1f", "eval_id": 3, "outputs": [{"name": "response.md", "type": "text", "content": "# \u627e\u51fa\u907a\u6f0f\u7684 UUID \u4e26\u88dc\u5165 FILE_MAPPING\n\n\u4f60\u7684\u5224\u65b7\u5f88\u53ef\u80fd\u662f\u5c0d\u7684\u2014\u2014\u9023\u7d50\u6c92\u88ab\u8f49\u6210 `[[]]` \u683c\u5f0f\uff0c\u6700\u5e38\u898b\u7684\u539f\u56e0\u5c31\u662f\u8a72\u9801\u9762\u7684 UUID \u4e0d\u5728 `FILE_MAPPING` \u88e1\u3002\u4ee5\u4e0b\u63d0\u4f9b\u5169\u7a2e\u8a3a\u65b7\u65b9\u5f0f\uff0c\u5f9e\u5feb\u901f\u5230\u5b8c\u6574\u3002\n\n---\n\n## \u65b9\u6cd5\u4e00\uff1agrep \u5feb\u901f\u6383\u63cf\n\n\u5148\u78ba\u8a8d\u54ea\u4e9b\u6a94\u6848\u9084\u6b98\u7559\u820a\u683c\u5f0f\u9023\u7d50\uff1a\n\n```bash\ngrep -rn \"](.*\\.md)\" \u5ba2\u670d\u7cfb\u7d71\u6587\u6a94/ --include=\"*.md\"\n```\n\n\u9019\u6703\u5217\u51fa\u6240\u6709\u4ecd\u4f7f\u7528 `[\u6587\u5b57](\u8def\u5f91.md)` \u683c\u5f0f\u7684\u884c\uff0c\u4ee5\u53ca\u5c0d\u61c9\u7684\u6a94\u540d\u548c\u884c\u865f\u3002\u5982\u679c\u8f38\u51fa\u5f88\u591a\uff0c\u53ef\u4ee5\u9032\u4e00\u6b65\u7be9\u9078\u53ea\u770b\u5167\u90e8\u9023\u7d50\uff08\u6392\u9664 http \u958b\u982d\u7684\uff09\uff1a\n\n```bash\ngrep -rn \"](.*\\.md)\" \u5ba2\u670d\u7cfb\u7d71\u6587\u6a94/ --include=\"*.md\" | grep -v \"](http\"\n```\n\n\u5f9e\u8f38\u51fa\u7684\u8def\u5f91\u4e2d\uff0c\u8089\u773c\u627e\u5230\u672b\u5c3e\u7684 32 \u5b57\u5143\u5341\u516d\u9032\u4f4d\u5b57\u4e32\uff08UUID\uff09\uff0c\u5c31\u662f\u907a\u6f0f\u7684\u90e8\u5206\u3002\n\n---\n\n## \u65b9\u6cd5\u4e8c\uff1aPython \u8173\u672c\u81ea\u52d5\u63d0\u53d6\u6240\u6709\u907a\u6f0f\u7684 UUID\n\n\u5982\u679c\u907a\u6f0f\u6578\u91cf\u8f03\u591a\uff0c\u7528\u8173\u672c\u4e00\u6b21\u6488\u51fa\u4f86\u6bd4\u8f03\u7701\u4e8b\uff1a\n\n```python\nimport re\nimport urllib.parse\nfrom pathlib import Path\n\nUUID_PATTERN = re.compile(r\"[a-f0-9]{32}\")\nLINK_PATTERN = re.compile(r\"(?<!!)\\[([^\\]]*)\\]\\(([^)]+\\.md[^)]*)\\)\")\n\nvault_dir = Path(\"\u5ba2\u670d\u7cfb\u7d71\u6587\u6a94\")\n\nunmapped = {}  # uuid -> set of (\u6a94\u6848, \u986f\u793a\u6587\u5b57, \u539f\u59cb\u8def\u5f91)\n\nfor md in vault_dir.rglob(\"*.md\"):\n    content = md.read_text(encoding=\"utf-8\")\n    for m in LINK_PATTERN.finditer(content):\n        display_text = m.group(1)\n        raw_path = m.group(2)\n        decoded = urllib.parse.unquote(raw_path)\n\n        # \u8df3\u904e\u5916\u90e8\u9023\u7d50\n        if decoded.startswith(\"http\"):\n            continue\n\n        uuid_m = UUID_PATTERN.search(decoded)\n        if uuid_m:\n            uuid = uuid_m.group(0)\n            if uuid not in unmapped:\n                unmapped[uuid] = set()\n            unmapped[uuid].add((str(md), display_text, decoded))\n\nif not unmapped:\n    print(\"\u6c92\u6709\u627e\u5230\u907a\u6f0f\u7684 UUID\uff0c\u6240\u6709\u9023\u7d50\u90fd\u5df2\u8f49\u63db\u5b8c\u6210\uff01\")\nelse:\n    print(f\"\u627e\u5230 {len(unmapped)} \u500b\u907a\u6f0f\u7684 UUID\uff1a\\n\")\n    for uuid, refs in sorted(unmapped.items()):\n        print(f'UUID: {uuid}')\n        for filepath, text, original in refs:\n            print(f'  \u88ab\u5f15\u7528\u65bc: {filepath}')\n            print(f'  \u986f\u793a\u6587\u5b57: {text}')\n            print(f'  \u539f\u59cb\u8def\u5f91: {original}')\n        print()\n\n    # \u8f38\u51fa\u53ef\u76f4\u63a5\u8cbc\u5165\u8173\u672c\u7684\u683c\u5f0f\n    print(\"=\" * 60)\n    print(\"\u4ee5\u4e0b\u53ef\u76f4\u63a5\u8907\u88fd\u8cbc\u5165 FILE_MAPPING\uff1a\")\n    print(\"=\" * 60)\n    for uuid, refs in sorted(unmapped.items()):\n        # \u7528\u7b2c\u4e00\u500b\u5f15\u7528\u7684\u986f\u793a\u6587\u5b57\u7576\u4f5c\u5efa\u8b70\u540d\u7a31\n        first_ref = next(iter(refs))\n        suggested_name = first_ref[1] if first_ref[1] else \"\u672a\u547d\u540d\u9801\u9762\"\n        print(f'    \"{uuid}\": \"\u76ee\u6a19\u76ee\u9304/{suggested_name}.md\",')\n```\n\n---\n\n## \u88dc\u5165 FILE_MAPPING \u7684\u6b65\u9a5f\n\n1. **\u57f7\u884c\u4e0a\u9762\u7684\u8173\u672c**\uff0c\u53d6\u5f97\u6240\u6709\u907a\u6f0f\u7684 UUID \u6e05\u55ae\n2. **\u5728\u539f\u59cb Notion \u532f\u51fa\u76ee\u9304\u4e2d\u641c\u5c0b UUID**\uff0c\u78ba\u8a8d\u539f\u59cb\u9801\u9762\u6a94\u540d\u548c\u5167\u5bb9\uff1a\n   ```bash\n   # \u5728 Notion \u532f\u51fa\u76ee\u9304\u4e2d\u641c\u5c0b\n   find . -name \"*<UUID>*\"\n   ```\n   \u6216 Windows \u4e0a\uff1a\n   ```powershell\n   Get-ChildItem -Recurse -Filter \"*<UUID>*\"\n   ```\n3. **\u6c7a\u5b9a\u6bcf\u500b\u9801\u9762\u5728 Obsidian vault \u4e2d\u7684\u76ee\u6a19\u8def\u5f91**\uff08\u653e\u54ea\u500b\u8cc7\u6599\u593e\u3001\u53eb\u4ec0\u9ebc\u540d\u5b57\uff09\n4. **\u88dc\u5165\u9077\u79fb\u8173\u672c**\uff1a\n   ```python\n   # \u5728 FILE_MAPPING \u4e2d\u88dc\u4e0a\u907a\u6f0f\u7684 UUID\n   FILE_MAPPING[\"\u627e\u5230\u7684UUID1\"] = \"\u76ee\u6a19\u76ee\u9304/\u9801\u9762\u540d\u7a311.md\"\n   FILE_MAPPING[\"\u627e\u5230\u7684UUID2\"] = \"\u76ee\u6a19\u76ee\u9304/\u9801\u9762\u540d\u7a312.md\"\n\n   # \u540c\u6642\u88dc\u4e0a SOURCE_FILES\uff08\u6307\u5411\u539f\u59cb Notion \u532f\u51fa\u6a94\uff09\n   SOURCE_FILES[\"\u627e\u5230\u7684UUID1\"] = SRC_DIR / \"\u539f\u59cb\u6a94\u540d UUID1.md\"\n   SOURCE_FILES[\"\u627e\u5230\u7684UUID2\"] = SRC_DIR / \"\u539f\u59cb\u6a94\u540d UUID2.md\"\n   ```\n5. **\u91cd\u65b0\u57f7\u884c\u9077\u79fb\u8173\u672c**\n6. **\u518d\u8dd1\u4e00\u6b21\u8a3a\u65b7**\uff0c\u78ba\u8a8d\u6240\u6709\u9023\u7d50\u90fd\u5df2\u8f49\u63db\u6210 `[[]]` \u683c\u5f0f\n\n---\n\n## \u5e38\u898b\u9677\u9631\n\n- **URL \u7de8\u78bc**\uff1aNotion \u532f\u51fa\u7684\u8def\u5f91\u6703\u505a URL \u7de8\u78bc\uff08\u7a7a\u683c\u8b8a `%20`\u3001\u4e2d\u6587\u8b8a `%E5%XX%XX` \u7b49\uff09\uff0c\u8a3a\u65b7\u6642\u8a18\u5f97\u5148 `urllib.parse.unquote()` \u89e3\u78bc\u518d\u63d0\u53d6 UUID\n- **\u5716\u7247\u9023\u7d50**\uff1a`![\u5716\u7247](\u8def\u5f91)` \u524d\u9762\u6709 `!`\uff0c\u4e0a\u9762\u7684 regex \u7528 `(?<!!)` \u5df2\u6392\u9664\uff0c\u4e0d\u6703\u8aa4\u5224\n- **\u5de2\u72c0\u9801\u9762**\uff1aNotion \u7684\u5b50\u9801\u9762\u532f\u51fa\u5f8c\u8def\u5f91\u6703\u5f88\u6df1\uff0cUUID \u4e00\u5b9a\u5728\u6a94\u540d\u672b\u5c3e\uff08`.md` \u524d\u9762\u7684 32 \u5b57\u5143 hex\uff09\uff0c\u4e0d\u6703\u5728\u4e2d\u9593\u7684\u8cc7\u6599\u593e\u540d\u7a31\u88e1\n\n\u5efa\u8b70\u5148\u7528 grep \u5feb\u901f\u770b\u4e00\u4e0b\u6578\u91cf\u7d1a\uff0c\u5982\u679c\u53ea\u6709\u5e7e\u500b\u5c31\u624b\u52d5\u88dc\uff1b\u5982\u679c\u8d85\u904e\u5341\u5e7e\u500b\uff0c\u7528 Python \u8173\u672c\u6279\u91cf\u8655\u7406\u6703\u66f4\u6709\u6548\u7387\u3002\n"}], "grading": null}, {"id": "eval-3-missing-uuid-debug-without_skill", "prompt": "\u6211\u8dd1\u5b8c\u9077\u79fb\u8173\u672c\u4e86\uff0c\u5927\u90e8\u5206 wiki link \u90fd\u6b63\u78ba\uff0c\u4f46\u6709\u5e7e\u500b\u9801\u9762\u7684\u9023\u7d50\u9084\u662f Markdown \u683c\u5f0f [\u6587\u5b57](\u8def\u5f91.md)\uff0c\u6c92\u6709\u88ab\u8f49\u63db\u6210 [[]] \u683c\u5f0f\uff0c\u6211\u61f7\u7591\u662f\u90a3\u4e9b\u9801\u9762\u7684 UUID \u6c92\u6709\u5728 FILE_MAPPING \u88e1\u9762\u3002\u6211\u8981\u600e\u9ebc\u627e\u5230\u90a3\u4e9b\u907a\u6f0f\u7684 UUID \u7136\u5f8c\u88dc\u4e0a\u53bb\uff1f", "eval_id": 3, "outputs": [{"name": "response.md", "type": "text", "content": "# \u627e\u5230\u907a\u6f0f UUID \u4e26\u88dc\u4e0a\u53bb\u7684\u5b8c\u6574\u6307\u5357\n\n## \u554f\u984c\u8a3a\u65b7\u7d50\u679c\n\n\u6211\u6383\u63cf\u4e86 `\u5ba2\u670d\u7cfb\u7d71\u6587\u6a94/` \u76ee\u9304\u4e0b\u6240\u6709\u5df2\u9077\u79fb\u7684 `.md` \u6a94\u6848\uff0c\u627e\u5230\u4e86 **2 \u500b\u672a\u8f49\u63db\u7684 Markdown \u9023\u7d50**\uff0c\u90fd\u5728 `00_\u7e3d\u89bd/\u7cfb\u7d71\u7e3d\u89bd.md` \u4e2d\uff1a\n\n### \u672a\u8f49\u63db\u7684\u9023\u7d50\n\n| \u884c\u865f | \u539f\u59cb\u9023\u7d50 | \u89e3\u78bc\u5f8c\u8def\u5f91 | \u907a\u6f0f\u7684 UUID |\n|------|---------|-----------|-------------|\n| 19 | `[\u898f\u5283\u4e2d/\u5f85\u958b\u767c\u9805\u76ee](\u898f\u5283\u4e2d%20\u5f85\u958b\u767c\u9805\u76ee%2012245a364e4b8058b5d0c09a1c98f1d2.md)` | `\u898f\u5283\u4e2d \u5f85\u958b\u767c\u9805\u76ee 12245a364e4b8058b5d0c09a1c98f1d2.md` | `12245a364e4b8058b5d0c09a1c98f1d2` |\n| 581 | `[\u5ba2\u670d\u5546\u696d\u7248\u8cfc\u7269\u8eca\u754c\u9762/\u4ea4\u6613\u754c\u9762](%E4%BB%BB%E5%8B%99...31e45a364e4b809f9e0cd375f558f8b0.md)` | `\u4efb\u52d9\u6e05\u55ae/\u9700\u6c42/\u5ba2\u670d\u5546\u696d\u7248\u8cfc\u7269\u8eca\u754c\u9762 \u4ea4\u6613\u754c\u9762 31e45a364e4b809f9e0cd375f558f8b0.md` | `31e45a364e4b809f9e0cd375f558f8b0` |\n\n---\n\n## \u6839\u672c\u539f\u56e0\u5206\u6790\n\n\u9019\u5169\u500b\u9023\u7d50**\u6c92\u6709\u88ab\u8f49\u63db**\u7684\u539f\u56e0\u78ba\u5be6\u662f\u4f60\u61f7\u7591\u7684\uff1a**UUID \u4e0d\u5728 `FILE_MAPPING` \u88e1\u9762**\u3002\n\n\u4f46\u66f4\u6df1\u5165\u4f86\u770b\uff0c\u6839\u64da `MIGRATION_REPORT.md` \u7684\u8a18\u9304\uff0c\u9019\u5169\u500b\u9023\u7d50\u6307\u5411\u7684\u662f**\u88ab\u523b\u610f\u6392\u9664\u7684\u5167\u5bb9**\uff1a\n\n| UUID | \u6307\u5411\u7684 Notion \u9801\u9762 | \u6392\u9664\u539f\u56e0 |\n|------|-------------------|---------|\n| `12245a364e4b8058b5d0c09a1c98f1d2` | \u898f\u5283\u4e2d/\u5f85\u958b\u767c\u9805\u76ee | **\u4efb\u52d9\u76f8\u95dc\u9801\u9762** \u2014 \u9077\u79fb\u8a08\u756b\u660e\u78ba\u6392\u9664 |\n| `31e45a364e4b809f9e0cd375f558f8b0` | \u4efb\u52d9\u6e05\u55ae/\u9700\u6c42/\u5ba2\u670d\u5546\u696d\u7248\u8cfc\u7269\u8eca\u754c\u9762 \u4ea4\u6613\u754c\u9762 | **\u4efb\u52d9\u6e05\u55ae\u5b50\u9801\u9762** \u2014 \u9077\u79fb\u8a08\u756b\u660e\u78ba\u6392\u9664 |\n\n\u9019\u4e0d\u662f bug\uff0c\u662f**\u8a2d\u8a08\u884c\u70ba** \u2014 \u8173\u672c\u7684 `replace_links()` \u51fd\u6578\u5728\u627e\u4e0d\u5230 UUID \u6620\u5c04\u6642\uff0c\u6703\u4fdd\u7559\u539f\u59cb\u683c\u5f0f\uff08\u7b2c 193-194 \u884c\uff09\uff1a\n\n```python\n# \u672a\u6620\u5c04\u7684\u672c\u5730\u9023\u7d50\uff0c\u4fdd\u7559\u539f\u683c\u5f0f\nreturn match.group(0)\n```\n\n---\n\n## \u4f60\u8a72\u600e\u9ebc\u8655\u7406\n\n\u6839\u64da\u4f60\u7684\u9700\u6c42\uff0c\u6709\u4e09\u7a2e\u8655\u7406\u65b9\u5f0f\uff1a\n\n### \u65b9\u6848 A\uff1a\u9019\u4e9b\u9801\u9762\u78ba\u5be6\u4e0d\u9700\u8981\u9077\u79fb\uff08\u63a8\u85a6\uff09\n\n\u5982\u679c\u300c\u898f\u5283\u4e2d/\u5f85\u958b\u767c\u9805\u76ee\u300d\u548c\u300c\u4efb\u52d9\u6e05\u55ae\u300d\u78ba\u5be6\u662f\u4f60\u4e0d\u60f3\u9077\u79fb\u7684\u5167\u5bb9\uff0c\u90a3 UUID \u6c92\u5728 `FILE_MAPPING` \u662f\u6b63\u78ba\u7684\u3002\u4f60\u53ea\u9700\u8981**\u6e05\u7406\u9019\u4e9b\u6b98\u7559\u9023\u7d50**\uff0c\u907f\u514d\u5728 Obsidian \u4e2d\u51fa\u73fe\u65b7\u88c2\u9023\u7d50\uff1a\n\n\u5728 `00_\u7e3d\u89bd/\u7cfb\u7d71\u7e3d\u89bd.md` \u4e2d\uff1a\n- **\u7b2c 19 \u884c**\uff1a\u522a\u9664\u6574\u884c\uff0c\u6216\u6539\u6210\u7d14\u6587\u5b57 `\u898f\u5283\u4e2d/\u5f85\u958b\u767c\u9805\u76ee\uff08\u5df2\u6392\u9664\uff09`\n- **\u7b2c 581 \u884c**\uff1a\u522a\u9664\u6574\u884c\uff0c\u6216\u6539\u6210\u7d14\u6587\u5b57 `\u5ba2\u670d\u5546\u696d\u7248\u8cfc\u7269\u8eca\u754c\u9762/\u4ea4\u6613\u754c\u9762\uff08\u5df2\u6392\u9664\uff09`\n\n### \u65b9\u6848 B\uff1a\u9019\u4e9b\u9801\u9762\u5176\u5be6\u9700\u8981\u9077\u79fb\n\n\u5982\u679c\u4f60\u6539\u8b8a\u4e3b\u610f\uff0c\u60f3\u628a\u9019\u4e9b\u9801\u9762\u4e5f\u9077\u79fb\u904e\u4f86\uff0c\u9700\u8981\uff1a\n\n**\u6b65\u9a5f 1** \u2014 \u78ba\u8a8d\u6e90\u6587\u4ef6\u5b58\u5728\uff1a\n```\n\u5ba2\u670d\u7cfb\u7d71/\u898f\u5283\u4e2d \u5f85\u958b\u767c\u9805\u76ee 12245a364e4b8058b5d0c09a1c98f1d2.md\n\u5ba2\u670d\u7cfb\u7d71/\u4efb\u52d9\u6e05\u55ae/\u9700\u6c42/\u5ba2\u670d\u5546\u696d\u7248\u8cfc\u7269\u8eca\u754c\u9762 \u4ea4\u6613\u754c\u9762 31e45a364e4b809f9e0cd375f558f8b0.md\n```\n\n**\u6b65\u9a5f 2** \u2014 \u5728 `migrate_notion_to_obsidian.py` \u7684 `FILE_MAPPING` \u4e2d\u88dc\u4e0a\uff1a\n```python\nFILE_MAPPING: dict[str, str] = {\n    # ... \u73fe\u6709\u6620\u5c04 ...\n    \"12245a364e4b8058b5d0c09a1c98f1d2\": \"05_\u5176\u4ed6/\u5f85\u958b\u767c\u9805\u76ee.md\",  # \u6216\u4f60\u60f3\u653e\u7684\u4f4d\u7f6e\n    \"31e45a364e4b809f9e0cd375f558f8b0\": \"05_\u5176\u4ed6/\u8cfc\u7269\u8eca\u4ea4\u6613\u754c\u9762.md\",\n}\n```\n\n**\u6b65\u9a5f 3** \u2014 \u5728 `SOURCE_FILES` \u4e2d\u88dc\u4e0a\u5c0d\u61c9\u7684\u6e90\u6587\u4ef6\u8def\u5f91\uff1a\n```python\nSOURCE_FILES: dict[str, Path] = {\n    # ... \u73fe\u6709\u6620\u5c04 ...\n    \"12245a364e4b8058b5d0c09a1c98f1d2\": SRC_DIR / \"\u898f\u5283\u4e2d \u5f85\u958b\u767c\u9805\u76ee 12245a364e4b8058b5d0c09a1c98f1d2.md\",\n    \"31e45a364e4b809f9e0cd375f558f8b0\": SRC_DIR / \"\u4efb\u52d9\u6e05\u55ae\" / \"\u9700\u6c42\" / \"\u5ba2\u670d\u5546\u696d\u7248\u8cfc\u7269\u8eca\u754c\u9762 \u4ea4\u6613\u754c\u9762 31e45a364e4b809f9e0cd375f558f8b0.md\",\n}\n```\n\n**\u6b65\u9a5f 4** \u2014 \u91cd\u65b0\u57f7\u884c\u9077\u79fb\u8173\u672c\u3002\n\n### \u65b9\u6848 C\uff1a\u672a\u4f86\u5982\u4f55\u7cfb\u7d71\u6027\u627e\u5230\u907a\u6f0f\u7684 UUID\n\n\u5982\u679c\u4f60\u64d4\u5fc3\u9084\u6709\u5176\u4ed6\u907a\u6f0f\uff08\u76ee\u524d\u6383\u63cf\u7d50\u679c\u53ea\u6709\u9019 2 \u500b\uff09\uff0c\u53ef\u4ee5\u7528\u4ee5\u4e0b\u65b9\u6cd5\u5feb\u901f\u6392\u67e5\uff1a\n\n**\u65b9\u6cd5 1 \u2014 \u6383\u63cf\u8f38\u51fa\u76ee\u9304\u4e2d\u6b98\u7559\u7684 Markdown \u9023\u7d50**\uff08\u6700\u76f4\u63a5\uff09\uff1a\n\n\u7528 grep \u641c\u5c0b\u6240\u6709\u5305\u542b 32 \u5b57\u5143 hex UUID \u7684 Markdown \u9023\u7d50\uff1a\n```bash\n# \u5728\u5ba2\u670d\u7cfb\u7d71\u6587\u6a94/ \u76ee\u9304\u4e0b\u641c\u5c0b\ngrep -rn \"\\]\\([^)]*[a-f0-9]\\{32\\}[^)]*\\.md\\)\" \u5ba2\u670d\u7cfb\u7d71\u6587\u6a94/\n```\n\u4efb\u4f55\u51fa\u73fe\u5728\u641c\u5c0b\u7d50\u679c\u4e2d\u7684\u9023\u7d50\uff0c\u90fd\u662f UUID \u6c92\u88ab\u6620\u5c04\u5230\u7684\u3002\n\n**\u65b9\u6cd5 2 \u2014 \u6bd4\u5c0d\u6e90\u76ee\u9304\u6240\u6709 UUID vs FILE_MAPPING**\uff08\u66f4\u5168\u9762\uff09\uff1a\n\n\u5beb\u4e00\u500b\u5c0f\u8173\u672c\u6383\u63cf Notion \u532f\u51fa\u76ee\u9304\u4e2d\u6240\u6709 `.md` \u6a94\u540d\u7684 UUID\uff0c\u7136\u5f8c\u548c `FILE_MAPPING` \u505a\u5dee\u96c6\uff1a\n\n```python\nimport re\nfrom pathlib import Path\n\nSRC_DIR = Path(r\"D:\\ching\\\u6587\u4ef6\u8cc7\u6599\\\u96f2\u7aef\u6587\u4ef6\u8cc7\u6599\\\u5c08\u6848\u8cc7\u6599\\\u5ba2\u670d\u7cfb\u7d71\\\u5ba2\u670d\u7cfb\u7d71\")\nUUID_PATTERN = re.compile(r\"[a-f0-9]{32}\")\n\n# \u6536\u96c6\u6e90\u76ee\u9304\u4e2d\u6240\u6709 UUID\nsource_uuids = {}\nfor md_file in SRC_DIR.rglob(\"*.md\"):\n    match = UUID_PATTERN.search(md_file.stem)\n    if match:\n        source_uuids[match.group(0)] = md_file\n\n# \u548c FILE_MAPPING \u6bd4\u5c0d\nfrom migrate_notion_to_obsidian import FILE_MAPPING\nmissing = {uuid: path for uuid, path in source_uuids.items() if uuid not in FILE_MAPPING}\n\nprint(f\"\u6e90\u76ee\u9304\u5171 {len(source_uuids)} \u500b UUID\")\nprint(f\"FILE_MAPPING \u6709 {len(FILE_MAPPING)} \u500b UUID\")\nprint(f\"\u907a\u6f0f {len(missing)} \u500b UUID:\")\nfor uuid, path in missing.items():\n    print(f\"  {uuid} -> {path.name}\")\n```\n\n**\u65b9\u6cd5 3 \u2014 \u5728\u8173\u672c\u4e2d\u52a0\u5165\u81ea\u52d5\u5075\u6e2c**\uff08\u9810\u9632\u6027\uff09\uff1a\n\n\u5728 `replace_links()` \u4e2d\u52a0\u5165 logging\uff0c\u8a18\u9304\u6240\u6709\u672a\u6620\u5c04\u7684 UUID\uff1a\n\n```python\n# \u5728 _replace_link \u51fd\u6578\u4e2d\uff0c\u7b2c 193 \u884c\u4e4b\u524d\u52a0\u5165\uff1a\nimport logging\nlogging.warning(f\"\u672a\u6620\u5c04\u7684 UUID: {uuid} (\u4f86\u81ea\u9023\u7d50: {decoded_path})\")\n```\n\n---\n\n## \u7e3d\u7d50\n\n| \u9805\u76ee | \u7d50\u679c |\n|------|------|\n| \u907a\u6f0f\u7684 UUID \u6578\u91cf | **2 \u500b** |\n| \u907a\u6f0f\u539f\u56e0 | \u9019\u4e9b\u9801\u9762\u662f**\u88ab\u523b\u610f\u6392\u9664**\u7684\u4efb\u52d9\u76f8\u95dc\u5167\u5bb9\uff0c\u4e0d\u662f\u610f\u5916\u907a\u6f0f |\n| \u5f71\u97ff\u7bc4\u570d | \u50c5 `00_\u7e3d\u89bd/\u7cfb\u7d71\u7e3d\u89bd.md` \u4e2d\u7684 2 \u500b\u9023\u7d50 |\n| \u5176\u4ed6\u9801\u9762 | **\u5168\u90e8\u6b63\u78ba** \u2014 \u5171 30 \u500b `[[]]` wiki link \u90fd\u5df2\u6b63\u78ba\u8f49\u63db |\n| \u5efa\u8b70 | \u7528\u65b9\u6848 A \u6e05\u7406\u6b98\u7559\u9023\u7d50\u5373\u53ef\uff1b\u5982\u679c\u672a\u4f86\u65b0\u589e\u9801\u9762\uff0c\u7528\u65b9\u6cd5 2 \u7684\u5dee\u96c6\u8173\u672c\u6392\u67e5 |\n"}], "grading": null}], "previous_feedback": {}, "previous_outputs": {}, "benchmark": {"metadata": {"skill_name": "notion-to-obsidian", "skill_path": "C:/Users/kere4/.agents/skills/notion-to-obsidian", "executor_model": "<model-name>", "analyzer_model": "<model-name>", "timestamp": "2026-03-19T08:00:11Z", "evals_run": [1, 2, 3], "runs_per_configuration": 3}, "runs": [{"eval_id": 1, "configuration": "with_skill", "run_number": 1, "result": {"pass_rate": 1.0, "passed": 5, "failed": 0, "total": 5, "time_seconds": 0.0, "tokens": 4380, "tool_calls": 2, "errors": 0}, "expectations": [{"text": "\u56de\u61c9\u8aaa\u660e Notion \u9023\u7d50 URL \u7de8\u78bc\u7684\u683c\u5f0f\u7279\u6027\uff08%XX \u6216 URL encode\uff09", "passed": true, "evidence": "\"\u6a94\u6848\u5167\u7684\u9023\u7d50\u4f7f\u7528 **URL \u7de8\u78bc\u7684\u76f8\u5c0d\u8def\u5f91**\uff1a\\n\\n```markdown\\n[\u529f\u80fd\u8aaa\u660e](%E7%B3%BB%E7%B5%B1%E6%9E%B6%E6%A7%8B%20abc123def456789012345678901234567890.md)\\n```\\n\\nURL \u89e3\u78bc\u5f8c\u5176\u5be6\u662f\uff1a\\n```markdown\\n[\u529f\u80fd\u8aaa\u660e](\u7cfb\u7d71\u67b6\u69cb abc123def456789012345678901234567890.md)\\n```\""}, {"text": "\u63d0\u5230 UUID \u662f\u8b58\u5225\u9801\u9762\u7684\u4f9d\u64da\uff0832 \u5b57\u5143 hex\uff09", "passed": true, "evidence": "\"Notion \u532f\u51fa\u7684\u6bcf\u500b `.md` \u6a94\u540d\u672b\u5c3e\u90fd\u6703\u9644\u4e00\u4e32 **32 \u5b57\u5143\u7684\u5341\u516d\u9032\u4f4d UUID**\uff0c\u7528\u7a7a\u683c\u9694\u958b\" \u4e14\u5728\u8173\u672c\u4e2d\u660e\u78ba\u5b9a\u7fa9 \"UUID_PATTERN = re.compile(r'^(.+?)\\s+([0-9a-f]{32})$')\" \u4e26\u8aaa\u660e \"\u6838\u5fc3\u6982\u5ff5\uff1a**\u7528 UUID \u505a\u552f\u4e00\u8b58\u5225**\uff0c\u56e0\u70ba\u9023\u7d50\u76ee\u6a19\u5c31\u662f\u9760 UUID \u5c0d\u61c9\u7684\u3002\""}, {"text": "\u8aaa\u660e\u76ee\u6a19\u683c\u5f0f\u70ba Obsidian wiki link\uff08[[\u9801\u9762\u540d]] \u683c\u5f0f\uff09", "passed": true, "evidence": "\"Obsidian \u7528 **Wiki Link**\uff0c\u4e0d\u9700\u8981\u8def\u5f91\u4e5f\u4e0d\u9700\u8981 `.md` \u5f8c\u7db4\uff1a\\n\\n```markdown\\n[[\u7cfb\u7d71\u67b6\u69cb]]\\n```\" \u4e14\u5728\u8f49\u63db\u908f\u8f2f\u4e2d\u6e05\u695a\u793a\u7bc4 \"\u7d50\u679c\uff1a[[\u7cfb\u7d71\u67b6\u69cb]]\\n      \u6216 [[\u7cfb\u7d71\u67b6\u69cb|\u986f\u793a\u6587\u5b57]]\uff08\u5982\u679c\u986f\u793a\u6587\u5b57\u8ddf\u9801\u9762\u540d\u4e0d\u540c\uff09\""}, {"text": "\u63d0\u4f9b\u5177\u9ad4\u7684 FILE_MAPPING \u6982\u5ff5\u6216\u8cc7\u6599\u7d50\u69cb\u8aaa\u660e", "passed": true, "evidence": "\u660e\u78ba\u5b9a\u7fa9\u4e86 FILE_MAPPING \u7684\u8868\u683c\u7d50\u69cb\u548c\u7528\u9014\uff1a\"\\n| UUID\uff0832 \u5b57\u5143\uff09 | \u539f\u59cb\u6a94\u540d | \u76ee\u6a19\u540d\u7a31\uff08\u53bb\u6389 UUID\uff09 |\\n|---|---|---|\\n| `3d9a4795266742a8b6085ac58b140801` | \u7cfb\u7d71\u67b6\u69cb 3d9a...01.md | \u7cfb\u7d71\u67b6\u69cb |\" \u4ee5\u53ca\u7a0b\u5f0f\u78bc\u4e2d \"FILE_MAPPING = {}  # uuid -> clean_name\uff08\u4e0d\u542b .md\uff09\" \u7684\u5be6\u73fe\u3002"}, {"text": "\u6709\u660e\u78ba\u7684\u6b65\u9a5f\u8a08\u5283\uff08\u81f3\u5c11\u63d0\u5230\u5206\u6790\u76ee\u9304\u3001\u5efa\u7acb\u6620\u5c04\u3001\u8173\u672c\u8f49\u63db\u4e09\u500b\u6b65\u9a5f\uff09", "passed": true, "evidence": "\u5b8c\u6574\u5217\u51fa\u516d\u5927\u6b65\u9a5f\uff1a\"### \u6b65\u9a5f 1\uff1a\u6383\u63cf\u532f\u51fa\u76ee\u9304\" \u3001\"### \u6b65\u9a5f 2\uff1a\u5efa\u7acb\u6a94\u6848\u6620\u5c04\u8868\uff08FILE_MAPPING\uff09\"\u3001\"### \u6b65\u9a5f 3\uff1a\u8f49\u63db\u9023\u7d50\u683c\u5f0f\"\u3001\"### \u6b65\u9a5f 4\uff1a\u8655\u7406\u5716\u7247\uff08\u5982\u679c\u6709\uff09\"\u3001\"### \u6b65\u9a5f 5\uff1a\u6392\u9664\u4e0d\u9700\u8981\u7684\u9801\u9762\"\u3001\"### \u6b65\u9a5f 6\uff1a\u91cd\u65b0\u547d\u540d\u6a94\u6848\"\uff0c\u9060\u8d85\u904e\u4e09\u500b\u6b65\u9a5f\u7684\u8981\u6c42\uff0c\u4e14\u63d0\u4f9b\u5b8c\u6574\u7684\u81ea\u52d5\u5316\u8173\u672c\u5be6\u73fe\u3002"}], "notes": []}, {"eval_id": 2, "configuration": "with_skill", "run_number": 1, "result": {"pass_rate": 1.0, "passed": 5, "failed": 0, "total": 5, "time_seconds": 0.0, "tokens": 0, "tool_calls": 2, "errors": 0}, "expectations": [{"text": "\u8aaa\u660e\u5982\u4f55\u8b58\u5225\u4e26\u6392\u9664\u4efb\u52d9/\u5f85\u8fa6\u6e05\u55ae\u9801\u9762", "passed": true, "evidence": "Response includes comprehensive exclusion explanation: 'EXCLUDE_KEYWORDS = [\"kanban\", \"\u770b\u677f\", \"\u5f85\u8fa6\", \"\u4efb\u52d9\", \"task\", \"todo\", \"to-do\", \"board\", \"sprint\", \"backlog\", \"tracker\", \"\u8ffd\u8e64\"]' and 'if any(kw in check_str for kw in EXCLUDE_KEYWORDS)'. Also mentions three exclusion methods: keyword matching, CSV file detection ('if md_file.with_suffix(\".csv\").exists()'), and heuristic database page detection via '_is_database_page(head)' checking for tables, checkboxes, and task fields."}, {"text": "\u63d0\u4f9b Python \u8173\u672c\u8349\u7a3f\uff08\u542b FILE_MAPPING \u6216 IMAGE_MAPPING \u7d50\u69cb\uff09", "passed": true, "evidence": "Response provides complete Python script with FILE_MAPPING structure at lines 53-57: 'FILE_MAPPING: dict[str, str] = { # \u7bc4\u4f8b: # \"3d9a4795266742a8b6085ac58b140801\": \"\u67b6\u69cb\u8a2d\u8a08/\u7cfb\u7d71\u67b6\u69cb\u7e3d\u89bd.md\", }' and IMAGE_MAPPING at lines 73-77: 'IMAGE_MAPPING: list[tuple[Path, Path]] = [ # \u7bc4\u4f8b: # (SRC_DIR / \"\u67b6\u69cb\u8a2d\u8a08 abc123def456\", DST_DIR / \"\u67b6\u69cb\u8a2d\u8a08\" / \"assets\"), ]'"}, {"text": "\u8173\u672c\u5305\u542b\u5716\u7247\u8907\u88fd\u81f3 assets/ \u5b50\u76ee\u9304\u7684\u908f\u8f2f", "passed": true, "evidence": "Response includes 'def copy_images(image_mapping: list[tuple[Path, Path]]) -> int:' function at lines 232-243 that explicitly handles image copying: 'if f.suffix.lower() in IMAGE_EXTENSIONS: dst_dir.mkdir(parents=True, exist_ok=True); shutil.copy2(f, dst_dir / f.name)'. Also 'def replace_image_paths(content: str)' at lines 211-226 converts paths to 'assets/{image_name}'. Confirmed in example output structure showing 'assets/' folders within each category directory."}, {"text": "\u8173\u672c\u5305\u542b URL \u89e3\u78bc\uff08urllib.parse.unquote \u6216\u7b49\u6548\u65b9\u5f0f\uff09", "passed": true, "evidence": "Response imports urllib.parse at line 30: 'import urllib.parse' and uses 'urllib.parse.unquote()' in multiple places: line 116 'decoded_name = urllib.parse.unquote(page_name) if \"%\" in page_name else page_name', line 137 'cat_decoded = urllib.parse.unquote(raw_category)', line 190 'decoded = urllib.parse.unquote(raw_path)', and line 216 'decoded = urllib.parse.unquote(raw_path)'"}, {"text": "\u8173\u672c\u53ef\u4ee5\u76f4\u63a5\u57f7\u884c\uff08\u6709 main \u51fd\u6578\u6216\u7b49\u6548\u5165\u53e3\uff09", "passed": true, "evidence": "Response includes 'def main():' function at lines 312-354 with complete migration logic and 'if __name__ == \"__main__\":' entry point at lines 357-358 that calls 'main()'. The main() function handles auto vs manual mapping mode, file migration, image copying, and prints execution summary."}], "notes": []}, {"eval_id": 3, "configuration": "with_skill", "run_number": 1, "result": {"pass_rate": 1.0, "passed": 4, "failed": 0, "total": 4, "time_seconds": 0.0, "tokens": 0, "tool_calls": 2, "errors": 0}, "expectations": [{"text": "\u63d0\u4f9b\u627e\u51fa\u672a\u8f49\u63db\u9023\u7d50\u7684\u65b9\u6cd5\uff08grep pattern \u6216 Python \u8173\u672c\uff09", "passed": true, "evidence": "\u63d0\u4f9b grep \u5feb\u901f\u6383\u63cf\u65b9\u6cd5\uff1a`grep -rn \"](.*.md)\" \u5ba2\u670d\u7cfb\u7d71\u6587\u6a94/ --include=\"*.md\"` \u4ee5\u53ca Python \u8173\u672c\u81ea\u52d5\u63d0\u53d6\u907a\u6f0f UUID\uff0c\u5305\u542b\u5b8c\u6574\u7684 regex pattern \u548c\u8655\u7406\u908f\u8f2f"}, {"text": "\u8aaa\u660e\u5982\u4f55\u5f9e Markdown \u9023\u7d50\u8def\u5f91\u4e2d\u63d0\u53d6 UUID\uff08\u5f9e\u8def\u5f91\u672b\u5c3e\u7684 32 \u5b57\u5143 hex\uff09", "passed": true, "evidence": "\u5728 Python \u8173\u672c\u4e2d\u5b9a\u7fa9 `UUID_PATTERN = re.compile(r\"[a-f0-9]{32}\")`\uff0c\u4e26\u5728\u300c\u5e38\u898b\u9677\u9631\u300d\u6bb5\u843d\u660e\u78ba\u8aaa\u660e\uff1a\u300cUUID \u4e00\u5b9a\u5728\u6a94\u540d\u672b\u5c3e\uff08`.md` \u524d\u9762\u7684 32 \u5b57\u5143 hex\uff09\uff0c\u4e0d\u6703\u5728\u4e2d\u9593\u7684\u8cc7\u6599\u593e\u540d\u7a31\u88e1\u300d"}, {"text": "\u8aaa\u660e\u5982\u4f55\u5c07\u907a\u6f0f\u7684 UUID \u52a0\u5165 FILE_MAPPING", "passed": true, "evidence": "\u63d0\u4f9b\u300c\u88dc\u5165 FILE_MAPPING \u7684\u6b65\u9a5f\u300d\uff0c\u5305\u542b\u5177\u9ad4\u7a0b\u5f0f\u78bc\u7bc4\u4f8b\uff1a`FILE_MAPPING[\"\u627e\u5230\u7684UUID1\"] = \"\u76ee\u6a19\u76ee\u9304/\u9801\u9762\u540d\u7a311.md\"` \u4ee5\u53ca\u540c\u6642\u88dc\u5165 SOURCE_FILES \u7684\u505a\u6cd5"}, {"text": "\u63d0\u4f9b\u53ef\u57f7\u884c\u7684\u547d\u4ee4\u6216\u7a0b\u5f0f\u78bc\u7247\u6bb5\uff08\u4e0d\u53ea\u662f\u6587\u5b57\u63cf\u8ff0\uff09", "passed": true, "evidence": "\u63d0\u4f9b\u591a\u500b\u53ef\u76f4\u63a5\u57f7\u884c\u7684\u7a0b\u5f0f\u78bc\u7247\u6bb5\uff1a(1) grep \u547d\u4ee4\u5169\u500b\u7248\u672c\u3001(2) \u5b8c\u6574 80 \u884c Python \u8173\u672c\uff0c\u5305\u542b regex \u5b9a\u7fa9\u3001\u6a94\u6848\u8ff4\u5708\u3001UUID \u63d0\u53d6\u548c\u683c\u5f0f\u5316\u8f38\u51fa\u3001(3) find/Get-ChildItem \u547d\u4ee4\u7bc4\u4f8b\u3001(4) FILE_MAPPING \u88dc\u5165\u7684\u7a0b\u5f0f\u78bc\u7bc4\u4f8b"}], "notes": []}, {"eval_id": 1, "configuration": "without_skill", "run_number": 1, "result": {"pass_rate": 1.0, "passed": 5, "failed": 0, "total": 5, "time_seconds": 0.0, "tokens": 0, "tool_calls": 0, "errors": 0}, "expectations": [{"text": "\u56de\u61c9\u8aaa\u660e Notion \u9023\u7d50 URL \u7de8\u78bc\u7684\u683c\u5f0f\u7279\u6027\uff08%XX \u6216 URL encode\uff09", "passed": true, "evidence": "\u5728\u6b65\u9a5f 2 \u4e2d\u660e\u78ba\u6307\u51fa\u300cURL \u89e3\u78bc\uff1a%E7%B3%BB%E7%B5%B1 \u2192 \u7cfb\u7d71\u300d\uff0c\u4ee5\u53ca\u7a0b\u5f0f\u78bc\u4e2d\u4f7f\u7528 `urllib.parse.unquote(raw_target)` \u9032\u884c URL \u89e3\u78bc\u3002\u4e26\u5728\u8f49\u63db\u7bc4\u4f8b\u4e2d\u5c55\u793a\u4e86\u5b8c\u6574\u7684 URL \u7de8\u78bc\u6d41\u7a0b\uff1a'\u8f38\u5165: [\u529f\u80fd\u8aaa\u660e](%E7%B3%BB%E7%B5%B1%E6%9E%B6%E6%A7%8B%20abc123def456789012345678901234567890.md)'"}, {"text": "\u63d0\u5230 UUID \u662f\u8b58\u5225\u9801\u9762\u7684\u4f9d\u64da\uff0832 \u5b57\u5143 hex\uff09", "passed": true, "evidence": "\u5728\u300c\u6b65\u9a5f 1\uff1a\u5efa\u7acb\u6a94\u540d\u5c0d\u7167\u8868\u300d\u4e2d\u660e\u78ba\u8aaa\u660e\u300cNotion UUID \u662f 32 \u500b\u5341\u516d\u9032\u4f4d\u5b57\u5143\uff08\u7121\u7834\u6298\u865f\uff09\uff0c\u901a\u5e38\u4ee5\u7a7a\u683c\u63a5\u5728\u6a94\u540d\u5f8c\u9762\u3002\u300d\uff0c\u4e26\u63d0\u4f9b regex \u6a21\u5f0f `UUID_PATTERN = re.compile(r'\\s+[0-9a-f]{32}$')`\uff0c\u8a72\u6a21\u5f0f\u7cbe\u78ba\u5339\u914d 32 \u500b\u5341\u516d\u9032\u4f4d\u5b57\u5143"}, {"text": "\u8aaa\u660e\u76ee\u6a19\u683c\u5f0f\u70ba Obsidian wiki link\uff08[[\u9801\u9762\u540d]] \u683c\u5f0f\uff09", "passed": true, "evidence": "\u5728\u554f\u984c\u5206\u6790\u8868\u683c\u4e2d\u5217\u51fa\u76ee\u6a19\u70ba `[[\u7cfb\u7d71\u67b6\u69cb|\u529f\u80fd\u8aaa\u660e]]` \u683c\u5f0f\uff0c\u7a0b\u5f0f\u78bc\u4e2d\u4f7f\u7528 `f'[[{clean_target}|{display_text}]]'` \u751f\u6210 wiki link\uff0c\u4e26\u5728\u9810\u671f\u7d50\u679c\u8868\u683c\u4e2d\u5c55\u793a\u4e86\u8f49\u63db\u5f8c\u7684\u683c\u5f0f\uff1a'[[\u7cfb\u7d71\u67b6\u69cb|\u529f\u80fd\u8aaa\u660e]]' \u548c '[[\u7cfb\u7d71\u67b6\u69cb]]'"}, {"text": "\u63d0\u4f9b\u5177\u9ad4\u7684 FILE_MAPPING \u6982\u5ff5\u6216\u8cc7\u6599\u7d50\u69cb\u8aaa\u660e", "passed": true, "evidence": "\u5728\u300c\u6b65\u9a5f 1\uff1a\u5efa\u7acb\u6a94\u540d\u5c0d\u7167\u8868\u300d\u4e2d\u660e\u78ba\u5b9a\u7fa9\u4e86\u5c0d\u7167\u8868\u7684\u6982\u5ff5\u8207\u8f38\u51fa\u7bc4\u4f8b\uff1a`{\u820a\u6a94\u540d: \u65b0\u6a94\u540d}` \u6620\u5c04\uff0c\u4e26\u63d0\u4f9b\u5177\u9ad4\u7bc4\u4f8b `{'\u7cfb\u7d71\u67b6\u69cb abc123def456789012345678901234567890.md': '\u7cfb\u7d71\u67b6\u69cb.md', ...}`\u3002\u51fd\u6578\u8fd4\u56de\u578b\u5225\u6a19\u8a3b\u70ba `dict[str, str]`"}, {"text": "\u6709\u660e\u78ba\u7684\u6b65\u9a5f\u8a08\u5283\uff08\u81f3\u5c11\u63d0\u5230\u5206\u6790\u76ee\u9304\u3001\u5efa\u7acb\u6620\u5c04\u3001\u8173\u672c\u8f49\u63db\u4e09\u500b\u6b65\u9a5f\uff09", "passed": true, "evidence": "\u97ff\u61c9\u5305\u542b\u300c\u57f7\u884c\u6b65\u9a5f\uff08\u5171 4 \u6b65\uff09\u300d\u7ae0\u7bc0\uff0c\u6db5\u84cb\uff1a\u6b65\u9a5f 1\u300c\u5efa\u7acb\u6a94\u540d\u5c0d\u7167\u8868\u300d\uff08\u5206\u6790\u76ee\u9304\uff09\uff0c\u6b65\u9a5f 2\u300c\u8f49\u63db\u6a94\u6848\u5167\u5bb9\u4e2d\u7684\u9023\u7d50\u683c\u5f0f\u300d\uff08\u8f49\u63db\uff09\uff0c\u6b65\u9a5f 3\u300c\u91cd\u65b0\u547d\u540d\u6a94\u6848\u300d\uff08\u6620\u5c04\u61c9\u7528\uff09\u3002\u6b64\u5916\u9084\u6709\u6b65\u9a5f 4 \u8655\u7406\u5176\u4ed6 Notion \u7279\u6b8a\u683c\u5f0f"}], "notes": []}, {"eval_id": 2, "configuration": "without_skill", "run_number": 1, "result": {"pass_rate": 1.0, "passed": 5, "failed": 0, "total": 5, "time_seconds": 0.0, "tokens": 0, "tool_calls": 0, "errors": 0}, "expectations": [{"text": "\u8aaa\u660e\u5982\u4f55\u8b58\u5225\u4e26\u6392\u9664\u4efb\u52d9/\u5f85\u8fa6\u6e05\u55ae\u9801\u9762", "passed": true, "evidence": "response.md \u7b2c 16-27 \u884c\u660e\u78ba\u8aaa\u660e\u667a\u6167\u5206\u985e\u5f15\u64ce\uff1a'\u8173\u672c\u4f7f\u7528\u96d9\u95dc\u9375\u5b57\u6bd4\u5c0d\u7b56\u7565\u4f86\u8fa8\u8b58\u6587\u4ef6\u985e\u578b'\uff0c\u5305\u542b\u6280\u8853\u6587\u4ef6\u95dc\u9375\u5b57\u8207\u4efb\u52d9\u8ffd\u8e64\u95dc\u9375\u5b57\u3002\u7b2c 22-27 \u884c\u8a73\u8ff0\u5206\u985e\u908f\u8f2f\uff0c\u5305\u62ec '\u767d\u540d\u55ae/\u9ed1\u540d\u55ae\u8def\u5f91\u512a\u5148'\u3001'CSV \u6a94\u6848\u81ea\u52d5\u6b78\u70ba\u4efb\u52d9\u8cc7\u6599\u5eab'\u3001'\u6bd4\u5c0d\u8def\u5f91 + \u6a94\u540d + \u5167\u5bb9\u524d 2000 \u5b57' \u7b49\u3002\u7a0b\u5f0f\u78bc DocumentClassifier.classify() \u65b9\u6cd5\uff08\u7b2c 277-326 \u884c\uff09\u5be6\u4f5c\u6b64\u908f\u8f2f\uff0cDEFAULT_TASK_KEYWORDS \u5305\u542b kanban, board, sprint, todo, task \u7b49\u95dc\u9375\u5b57\u3002"}, {"text": "\u63d0\u4f9b Python \u8173\u672c\u8349\u7a3f\uff08\u542b FILE_MAPPING \u6216 IMAGE_MAPPING \u7d50\u69cb\uff09", "passed": true, "evidence": "notion_to_obsidian.py \u5171 772 \u884c\u5b8c\u6574 Python \u8173\u672c\u3002\u7b2c 166-178 \u884c\u5b9a\u7fa9 MigrationStats \u8cc7\u6599\u7d50\u69cb\u8ffd\u8e64\u9077\u79fb\u7d71\u8a08\u3002\u7b2c 146-164 \u884c MigrationConfig \u5b9a\u7fa9\u8a2d\u5b9a\u7d50\u69cb\u3002\u7b2c 262-327 \u884c DocumentClassifier \u985e\u5225\u5be6\u4f5c\u6587\u4ef6\u5206\u985e\u3002\u7b2c 474-697 \u884c NotionToObsidianMigrator \u985e\u5225\u5305\u542b _image_hashes \u5b57\u5178\uff08\u7b2c 493 \u884c\uff09\u4f5c\u70ba IMAGE_MAPPING \u7d50\u69cb\uff0c\u5be6\u73fe\u5716\u7247\u53bb\u91cd\u3002"}, {"text": "\u8173\u672c\u5305\u542b\u5716\u7247\u8907\u88fd\u81f3 assets/ \u5b50\u76ee\u9304\u7684\u908f\u8f2f", "passed": true, "evidence": "response.md \u7b2c 29-33 \u884c\u660e\u78ba\u63d0\u53ca '\u5716\u7247\u6574\u7406' \u529f\u80fd\u3002\u7a0b\u5f0f\u78bc _migrate_images \u65b9\u6cd5\uff08\u7b2c 598-624 \u884c\uff09\u5be6\u4f5c\u6b64\u908f\u8f2f\uff0c\u7b2c 618 \u884c assets_dir.mkdir() \u5efa\u7acb assets \u76ee\u9304\uff0c\u7b2c 620 \u884c shutil.copy2() \u8907\u88fd\u5716\u7247\u3002\u7b2c 563 \u884c\u8a2d\u5b9a assets_dir = target_dir / self._config.assets_dir_name\u3002response.md \u9077\u79fb\u5f8c\u76ee\u9304\u7d50\u69cb\u7bc4\u4f8b\uff08\u7b2c 67-82 \u884c\uff09\u5c55\u793a assets/ \u5b50\u76ee\u9304\u7d50\u69cb\u3002"}, {"text": "\u8173\u672c\u5305\u542b URL \u89e3\u78bc\uff08urllib.parse.unquote \u6216\u7b49\u6548\u65b9\u5f0f\uff09", "passed": true, "evidence": "\u7a0b\u5f0f\u78bc\u7b2c 28 \u884c\u5c0e\u5165 'from urllib.parse import unquote'\u3002normalize_filename \u51fd\u6578\uff08\u7b2c 205-215 \u884c\uff09\u7b2c 210 \u884c\u4f7f\u7528 'name = unquote(name)'\u3002_fix_image_links \u65b9\u6cd5\uff08\u7b2c 360-405 \u884c\uff09\u7b2c 374 \u884c\u548c 392 \u884c\u5206\u5225\u5728 Markdown \u5716\u7247\u9023\u7d50\u548c HTML img \u6a19\u7c64\u4e2d\u4f7f\u7528 unquote()\u3002response.md \u7b2c 40 \u884c\u63d0\u53ca 'Markdown \u8f49\u63db' \u529f\u80fd\u5305\u542b\u6b64\u7279\u6027\u3002"}, {"text": "\u8173\u672c\u53ef\u4ee5\u76f4\u63a5\u57f7\u884c\uff08\u6709 main \u51fd\u6578\u6216\u7b49\u6548\u5165\u53e3\uff09", "passed": true, "evidence": "\u7a0b\u5f0f\u78bc\u7b2c 704-768 \u884c\u5b9a\u7fa9 main() \u51fd\u6578\uff0c\u5305\u542b\u5b8c\u6574 argparse \u547d\u4ee4\u5217\u4ecb\u9762\u3002\u7b2c 771-772 \u884c 'if __name__ == \"__main__\": main()' \u6a19\u6e96 Python \u4e3b\u7a0b\u5f0f\u5165\u53e3\u3002response.md \u7b2c 50-62 \u884c\u63d0\u4f9b\u4f7f\u7528\u65b9\u5f0f\u7bc4\u4f8b\uff1a'python notion_to_obsidian.py ./notion-export ./obsidian-vault'\uff0c\u4ee5\u53ca --dry-run\u3001--config\u3001-v \u7b49\u9078\u9805\u3002"}], "notes": []}, {"eval_id": 3, "configuration": "without_skill", "run_number": 1, "result": {"pass_rate": 1.0, "passed": 4, "failed": 0, "total": 4, "time_seconds": 0.0, "tokens": 0, "tool_calls": 0, "errors": 0}, "expectations": [{"text": "\u63d0\u4f9b\u627e\u51fa\u672a\u8f49\u63db\u9023\u7d50\u7684\u65b9\u6cd5\uff08grep pattern \u6216 Python \u8173\u672c\uff09", "passed": true, "evidence": "\u97ff\u61c9\u63d0\u4f9b\u4e86\u591a\u500b\u65b9\u6cd5\uff1a\n1. \u65b9\u6cd5 1 - grep pattern\uff1a`grep -rn \"\\]\\([^)]*[a-f0-9]\\{32\\}[^)]*\\.md\\)\" \u5ba2\u670d\u7cfb\u7d71\u6587\u6a94/`\n2. \u65b9\u6cd5 2 - \u5b8c\u6574 Python \u8173\u672c\uff0c\u6383\u63cf\u6e90\u76ee\u9304\u4e2d\u6240\u6709 UUID \u4e26\u8207 FILE_MAPPING \u505a\u5dee\u96c6\n3. \u65b9\u6cd5 3 - \u5728\u8173\u672c\u4e2d\u52a0\u5165\u81ea\u52d5\u5075\u6e2c logging"}, {"text": "\u8aaa\u660e\u5982\u4f55\u5f9e Markdown \u9023\u7d50\u8def\u5f91\u4e2d\u63d0\u53d6 UUID\uff08\u5f9e\u8def\u5f91\u672b\u5c3e\u7684 32 \u5b57\u5143 hex\uff09", "passed": true, "evidence": "\u97ff\u61c9\u5728\u672a\u8f49\u63db\u9023\u7d50\u8868\u683c\u4e2d\u660e\u78ba\u986f\u793a\u4e86 3 \u500b\u6b04\u4f4d\u7684\u6620\u5c04\u904e\u7a0b\uff1a\n- \u539f\u59cb\u9023\u7d50\uff08URL \u7de8\u78bc\uff09\u2192 \u89e3\u78bc\u5f8c\u8def\u5f91 \u2192 \u907a\u6f0f\u7684 UUID\n- \u5177\u9ad4\u4f8b\u793a\uff1a`12245a364e4b8058b5d0c09a1c98f1d2` \u548c `31e45a364e4b809f9e0cd375f558f8b0`\n- Python \u8173\u672c\u4e2d\u4f7f\u7528 `UUID_PATTERN = re.compile(r\"[a-f0-9]{32}\")` \u548c `md_file.stem` \u63d0\u53d6"}, {"text": "\u8aaa\u660e\u5982\u4f55\u5c07\u907a\u6f0f\u7684 UUID \u52a0\u5165 FILE_MAPPING", "passed": true, "evidence": "\u65b9\u6848 B \u660e\u78ba\u6b65\u9a5f\uff1a\n- \u6b65\u9a5f 1\uff1a\u78ba\u8a8d\u6e90\u6587\u4ef6\u5b58\u5728\u8def\u5f91\n- \u6b65\u9a5f 2\uff1a\u5728 FILE_MAPPING \u4e2d\u88dc\u4e0a\u6620\u5c04\uff08\u5177\u9ad4\u793a\u4f8b\uff09\uff1a`\"12245a364e4b8058b5d0c09a1c98f1d2\": \"05_\u5176\u4ed6/\u5f85\u958b\u767c\u9805\u76ee.md\"`\n- \u6b65\u9a5f 3\uff1a\u5728 SOURCE_FILES \u4e2d\u88dc\u4e0a\u5c0d\u61c9\u7684\u6e90\u6587\u4ef6\u8def\u5f91\n- \u6b65\u9a5f 4\uff1a\u91cd\u65b0\u57f7\u884c\u9077\u79fb\u8173\u672c"}, {"text": "\u63d0\u4f9b\u53ef\u57f7\u884c\u7684\u547d\u4ee4\u6216\u7a0b\u5f0f\u78bc\u7247\u6bb5\uff08\u4e0d\u53ea\u662f\u6587\u5b57\u63cf\u8ff0\uff09", "passed": true, "evidence": "\u97ff\u61c9\u63d0\u4f9b\u4e86\u591a\u500b\u5b8c\u6574\u53ef\u57f7\u884c\u7684\u7a0b\u5f0f\u78bc\u7247\u6bb5\uff1a\n1. grep \u547d\u4ee4\uff1a`grep -rn \"\\]\\([^)]*[a-f0-9]\\{32\\}[^)]*\\.md\\)\" \u5ba2\u670d\u7cfb\u7d71\u6587\u6a94/`\n2. \u5b8c\u6574 Python \u8173\u672c\uff08\u65b9\u6cd5 2\uff0c\u884c 95-118\uff09\u5305\u542b\u5c0e\u5165\u3001\u6b63\u5247\u8868\u9054\u5f0f\u3001\u8def\u5f91\u904d\u6b77\u3001\u5dee\u96c6\u8a08\u7b97\u3001\u8f38\u51fa\n3. Python logging \u4ee3\u78bc\u7247\u6bb5\uff08\u65b9\u6cd5 3\uff09\n4. FILE_MAPPING \u88dc\u5145\u7bc4\u4f8b\uff08\u884c 58-64\uff09\n5. SOURCE_FILES \u88dc\u5145\u7bc4\u4f8b\uff08\u884c 68-73\uff09"}], "notes": []}], "run_summary": {"with_skill": {"pass_rate": {"mean": 1.0, "stddev": 0.0, "min": 1.0, "max": 1.0}, "time_seconds": {"mean": 0.0, "stddev": 0.0, "min": 0.0, "max": 0.0}, "tokens": {"mean": 1460.0, "stddev": 2528.7942, "min": 0, "max": 4380}}, "without_skill": {"pass_rate": {"mean": 1.0, "stddev": 0.0, "min": 1.0, "max": 1.0}, "time_seconds": {"mean": 0.0, "stddev": 0.0, "min": 0.0, "max": 0.0}, "tokens": {"mean": 0.0, "stddev": 0.0, "min": 0, "max": 0}}, "delta": {"pass_rate": "+0.00", "time_seconds": "+0.0", "tokens": "+1460"}}, "notes": []}};
+
+    // ---- State ----
+    let feedbackMap = {};  // run_id -> feedback text
+    let currentIndex = 0;
+    let visitedRuns = new Set();
+
+    // ---- Init ----
+    async function init() {
+      // Load saved feedback from server ¡X but only if this isn't a fresh
+      // iteration (indicated by previous_feedback being present). When
+      // previous feedback exists, the feedback.json on disk is stale from
+      // the prior iteration and should not pre-fill the textareas.
+      const hasPrevious = Object.keys(EMBEDDED_DATA.previous_feedback || {}).length > 0
+        || Object.keys(EMBEDDED_DATA.previous_outputs || {}).length > 0;
+      if (!hasPrevious) {
+        try {
+          const resp = await fetch("/api/feedback");
+          const data = await resp.json();
+          if (data.reviews) {
+            for (const r of data.reviews) feedbackMap[r.run_id] = r.feedback;
+          }
+        } catch { /* first run, no feedback yet */ }
+      }
+
+      document.getElementById("skill-name").textContent = EMBEDDED_DATA.skill_name;
+      showRun(0);
+
+      // Wire up feedback auto-save
+      const textarea = document.getElementById("feedback");
+      let saveTimeout = null;
+      textarea.addEventListener("input", () => {
+        clearTimeout(saveTimeout);
+        document.getElementById("feedback-status").textContent = "";
+        saveTimeout = setTimeout(() => saveCurrentFeedback(), 800);
+      });
+    }
+
+    // ---- Navigation ----
+    function navigate(delta) {
+      const newIndex = currentIndex + delta;
+      if (newIndex >= 0 && newIndex < EMBEDDED_DATA.runs.length) {
+        saveCurrentFeedback();
+        showRun(newIndex);
+      }
+    }
+
+    function updateNavButtons() {
+      document.getElementById("prev-btn").disabled = currentIndex === 0;
+      document.getElementById("next-btn").disabled =
+        currentIndex === EMBEDDED_DATA.runs.length - 1;
+    }
+
+    // ---- Show a run ----
+    function showRun(index) {
+      currentIndex = index;
+      const run = EMBEDDED_DATA.runs[index];
+
+      // Progress
+      document.getElementById("progress").textContent =
+        `${index + 1} of ${EMBEDDED_DATA.runs.length}`;
+
+      // Prompt
+      document.getElementById("prompt-text").textContent = run.prompt;
+
+      // Config badge
+      const badge = document.getElementById("config-badge");
+      const configMatch = run.id.match(/(with_skill|without_skill|new_skill|old_skill)/);
+      if (configMatch) {
+        const config = configMatch[1];
+        const isBaseline = config === "without_skill" || config === "old_skill";
+        badge.textContent = config.replace(/_/g, " ");
+        badge.className = "config-badge " + (isBaseline ? "config-baseline" : "config-primary");
+        badge.style.display = "inline-block";
+      } else {
+        badge.style.display = "none";
+      }
+
+      // Outputs
+      renderOutputs(run);
+
+      // Previous outputs
+      renderPrevOutputs(run);
+
+      // Grades
+      renderGrades(run);
+
+      // Previous feedback
+      const prevFb = (EMBEDDED_DATA.previous_feedback || {})[run.id];
+      const prevEl = document.getElementById("prev-feedback");
+      if (prevFb) {
+        document.getElementById("prev-feedback-text").textContent = prevFb;
+        prevEl.style.display = "block";
+      } else {
+        prevEl.style.display = "none";
+      }
+
+      // Feedback
+      document.getElementById("feedback").value = feedbackMap[run.id] || "";
+      document.getElementById("feedback-status").textContent = "";
+
+      updateNavButtons();
+
+      // Track visited runs and promote done button when all visited
+      visitedRuns.add(index);
+      const doneBtn = document.getElementById("done-btn");
+      if (visitedRuns.size >= EMBEDDED_DATA.runs.length) {
+        doneBtn.classList.add("ready");
+      }
+
+      // Scroll main content to top
+      document.querySelector(".main").scrollTop = 0;
+    }
+
+    // ---- Render outputs ----
+    function renderOutputs(run) {
+      const container = document.getElementById("outputs-body");
+      container.innerHTML = "";
+
+      const outputs = run.outputs || [];
+      if (outputs.length === 0) {
+        container.innerHTML = '<div class="empty-state">No output files</div>';
+        return;
+      }
+
+      for (const file of outputs) {
+        const fileDiv = document.createElement("div");
+        fileDiv.className = "output-file";
+
+        // Always show file header with download link
+        const header = document.createElement("div");
+        header.className = "output-file-header";
+        const nameSpan = document.createElement("span");
+        nameSpan.textContent = file.name;
+        header.appendChild(nameSpan);
+        const dlBtn = document.createElement("a");
+        dlBtn.className = "dl-btn";
+        dlBtn.textContent = "Download";
+        dlBtn.download = file.name;
+        dlBtn.href = getDownloadUri(file);
+        header.appendChild(dlBtn);
+        fileDiv.appendChild(header);
+
+        const content = document.createElement("div");
+        content.className = "output-file-content";
+
+        if (file.type === "text") {
+          const pre = document.createElement("pre");
+          pre.textContent = file.content;
+          content.appendChild(pre);
+        } else if (file.type === "image") {
+          const img = document.createElement("img");
+          img.src = file.data_uri;
+          img.alt = file.name;
+          content.appendChild(img);
+        } else if (file.type === "pdf") {
+          const iframe = document.createElement("iframe");
+          iframe.src = file.data_uri;
+          content.appendChild(iframe);
+        } else if (file.type === "xlsx") {
+          renderXlsx(content, file.data_b64);
+        } else if (file.type === "binary") {
+          const a = document.createElement("a");
+          a.className = "download-link";
+          a.href = file.data_uri;
+          a.download = file.name;
+          a.textContent = "Download " + file.name;
+          content.appendChild(a);
+        } else if (file.type === "error") {
+          const pre = document.createElement("pre");
+          pre.textContent = file.content;
+          pre.style.color = "var(--red)";
+          content.appendChild(pre);
+        }
+
+        fileDiv.appendChild(content);
+        container.appendChild(fileDiv);
+      }
+    }
+
+    // ---- XLSX rendering via SheetJS ----
+    function renderXlsx(container, b64Data) {
+      try {
+        const raw = Uint8Array.from(atob(b64Data), c => c.charCodeAt(0));
+        const wb = XLSX.read(raw, { type: "array" });
+
+        for (let i = 0; i < wb.SheetNames.length; i++) {
+          const sheetName = wb.SheetNames[i];
+          const ws = wb.Sheets[sheetName];
+
+          if (wb.SheetNames.length > 1) {
+            const sheetLabel = document.createElement("div");
+            sheetLabel.style.cssText =
+              "font-weight:600; font-size:0.8rem; color:#b0aea5; margin-top:0.5rem; margin-bottom:0.25rem;";
+            sheetLabel.textContent = "Sheet: " + sheetName;
+            container.appendChild(sheetLabel);
+          }
+
+          const htmlStr = XLSX.utils.sheet_to_html(ws, { editable: false });
+          const wrapper = document.createElement("div");
+          wrapper.innerHTML = htmlStr;
+          container.appendChild(wrapper);
+        }
+      } catch (err) {
+        container.textContent = "Error rendering spreadsheet: " + err.message;
+      }
+    }
+
+    // ---- Grades ----
+    function renderGrades(run) {
+      const section = document.getElementById("grades-section");
+      const content = document.getElementById("grades-content");
+
+      if (!run.grading) {
+        section.style.display = "none";
+        return;
+      }
+
+      const grading = run.grading;
+      section.style.display = "block";
+      // Reset to collapsed
+      content.classList.remove("open");
+      document.getElementById("grades-arrow").classList.remove("open");
+
+      const summary = grading.summary || {};
+      const expectations = grading.expectations || [];
+
+      let html = '<div style="padding: 1rem;">';
+
+      // Summary line
+      const passRate = summary.pass_rate != null
+        ? Math.round(summary.pass_rate * 100) + "%"
+        : "?";
+      const badgeClass = summary.pass_rate >= 0.8 ? "grade-pass" : summary.pass_rate >= 0.5 ? "" : "grade-fail";
+      html += '<div class="grades-summary">';
+      html += '<span class="grade-badge ' + badgeClass + '">' + passRate + '</span>';
+      html += '<span>' + (summary.passed || 0) + ' passed, ' + (summary.failed || 0) + ' failed of ' + (summary.total || 0) + '</span>';
+      html += '</div>';
+
+      // Assertions list
+      html += '<ul class="assertion-list">';
+      for (const exp of expectations) {
+        const statusClass = exp.passed ? "pass" : "fail";
+        const statusIcon = exp.passed ? "\u2713" : "\u2717";
+        html += '<li class="assertion-item">';
+        html += '<span class="assertion-status ' + statusClass + '">' + statusIcon + '</span>';
+        html += '<span>' + escapeHtml(exp.text) + '</span>';
+        if (exp.evidence) {
+          html += '<div class="assertion-evidence">' + escapeHtml(exp.evidence) + '</div>';
+        }
+        html += '</li>';
+      }
+      html += '</ul>';
+
+      html += '</div>';
+      content.innerHTML = html;
+    }
+
+    function toggleGrades() {
+      const content = document.getElementById("grades-content");
+      const arrow = document.getElementById("grades-arrow");
+      content.classList.toggle("open");
+      arrow.classList.toggle("open");
+    }
+
+    // ---- Previous outputs (collapsible) ----
+    function renderPrevOutputs(run) {
+      const section = document.getElementById("prev-outputs-section");
+      const content = document.getElementById("prev-outputs-content");
+      const prevOutputs = (EMBEDDED_DATA.previous_outputs || {})[run.id];
+
+      if (!prevOutputs || prevOutputs.length === 0) {
+        section.style.display = "none";
+        return;
+      }
+
+      section.style.display = "block";
+      // Reset to collapsed
+      content.classList.remove("open");
+      document.getElementById("prev-outputs-arrow").classList.remove("open");
+
+      // Render the files into the content area
+      content.innerHTML = "";
+      const wrapper = document.createElement("div");
+      wrapper.style.padding = "1rem";
+
+      for (const file of prevOutputs) {
+        const fileDiv = document.createElement("div");
+        fileDiv.className = "output-file";
+
+        const header = document.createElement("div");
+        header.className = "output-file-header";
+        const nameSpan = document.createElement("span");
+        nameSpan.textContent = file.name;
+        header.appendChild(nameSpan);
+        const dlBtn = document.createElement("a");
+        dlBtn.className = "dl-btn";
+        dlBtn.textContent = "Download";
+        dlBtn.download = file.name;
+        dlBtn.href = getDownloadUri(file);
+        header.appendChild(dlBtn);
+        fileDiv.appendChild(header);
+
+        const fc = document.createElement("div");
+        fc.className = "output-file-content";
+
+        if (file.type === "text") {
+          const pre = document.createElement("pre");
+          pre.textContent = file.content;
+          fc.appendChild(pre);
+        } else if (file.type === "image") {
+          const img = document.createElement("img");
+          img.src = file.data_uri;
+          img.alt = file.name;
+          fc.appendChild(img);
+        } else if (file.type === "pdf") {
+          const iframe = document.createElement("iframe");
+          iframe.src = file.data_uri;
+          fc.appendChild(iframe);
+        } else if (file.type === "xlsx") {
+          renderXlsx(fc, file.data_b64);
+        } else if (file.type === "binary") {
+          const a = document.createElement("a");
+          a.className = "download-link";
+          a.href = file.data_uri;
+          a.download = file.name;
+          a.textContent = "Download " + file.name;
+          fc.appendChild(a);
+        }
+
+        fileDiv.appendChild(fc);
+        wrapper.appendChild(fileDiv);
+      }
+
+      content.appendChild(wrapper);
+    }
+
+    function togglePrevOutputs() {
+      const content = document.getElementById("prev-outputs-content");
+      const arrow = document.getElementById("prev-outputs-arrow");
+      content.classList.toggle("open");
+      arrow.classList.toggle("open");
+    }
+
+    // ---- Feedback (saved to server -> feedback.json) ----
+    function saveCurrentFeedback() {
+      const run = EMBEDDED_DATA.runs[currentIndex];
+      const text = document.getElementById("feedback").value;
+
+      if (text.trim() === "") {
+        delete feedbackMap[run.id];
+      } else {
+        feedbackMap[run.id] = text;
+      }
+
+      // Build reviews array from map
+      const reviews = [];
+      for (const [run_id, feedback] of Object.entries(feedbackMap)) {
+        if (feedback.trim()) {
+          reviews.push({ run_id, feedback, timestamp: new Date().toISOString() });
+        }
+      }
+
+      fetch("/api/feedback", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ reviews, status: "in_progress" }),
+      }).then(() => {
+        document.getElementById("feedback-status").textContent = "Saved";
+      }).catch(() => {
+        // Static mode or server unavailable ¡X no-op on auto-save,
+        // feedback will be downloaded on final submit
+        document.getElementById("feedback-status").textContent = "Will download on submit";
+      });
+    }
+
+    // ---- Done ----
+    function showDoneDialog() {
+      // Save current textarea to feedbackMap (but don't POST yet)
+      const run = EMBEDDED_DATA.runs[currentIndex];
+      const text = document.getElementById("feedback").value;
+      if (text.trim() === "") {
+        delete feedbackMap[run.id];
+      } else {
+        feedbackMap[run.id] = text;
+      }
+
+      // POST once with status: complete ¡X include ALL runs so the model
+      // can distinguish "no feedback" (looks good) from "not reviewed"
+      const reviews = [];
+      const ts = new Date().toISOString();
+      for (const r of EMBEDDED_DATA.runs) {
+        reviews.push({ run_id: r.id, feedback: feedbackMap[r.id] || "", timestamp: ts });
+      }
+      const payload = JSON.stringify({ reviews, status: "complete" }, null, 2);
+      fetch("/api/feedback", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: payload,
+      }).then(() => {
+        document.getElementById("done-overlay").classList.add("visible");
+      }).catch(() => {
+        // Server not available (static mode) ¡X download as file
+        const blob = new Blob([payload], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "feedback.json";
+        a.click();
+        URL.revokeObjectURL(url);
+        document.getElementById("done-overlay").classList.add("visible");
+      });
+    }
+
+    function closeDoneDialog() {
+      // Reset status back to in_progress
+      saveCurrentFeedback();
+      document.getElementById("done-overlay").classList.remove("visible");
+    }
+
+    // ---- Toast ----
+    function showToast(message) {
+      const toast = document.getElementById("toast");
+      toast.textContent = message;
+      toast.classList.add("visible");
+      setTimeout(() => toast.classList.remove("visible"), 2000);
+    }
+
+    // ---- Keyboard nav ----
+    document.addEventListener("keydown", (e) => {
+      // Don't capture when typing in textarea
+      if (e.target.tagName === "TEXTAREA") return;
+
+      if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
+        e.preventDefault();
+        navigate(-1);
+      } else if (e.key === "ArrowRight" || e.key === "ArrowDown") {
+        e.preventDefault();
+        navigate(1);
+      }
+    });
+
+    // ---- Util ----
+    function getDownloadUri(file) {
+      if (file.data_uri) return file.data_uri;
+      if (file.data_b64) return "data:application/octet-stream;base64," + file.data_b64;
+      if (file.type === "text") return "data:text/plain;charset=utf-8," + encodeURIComponent(file.content);
+      return "#";
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement("div");
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    // ---- View switching ----
+    function switchView(view) {
+      document.querySelectorAll(".view-tab").forEach(t => t.classList.remove("active"));
+      document.querySelectorAll(".view-panel").forEach(p => p.classList.remove("active"));
+      document.querySelector(`[onclick="switchView('${view}')"]`).classList.add("active");
+      document.getElementById("panel-" + view).classList.add("active");
+    }
+
+    // ---- Benchmark rendering ----
+    function renderBenchmark() {
+      const data = EMBEDDED_DATA.benchmark;
+      if (!data) return;
+
+      // Show the tabs
+      document.getElementById("view-tabs").style.display = "flex";
+
+      const container = document.getElementById("benchmark-content");
+      const summary = data.run_summary || {};
+      const metadata = data.metadata || {};
+      const notes = data.notes || [];
+
+      let html = "";
+
+      // Header
+      html += "<h2 style='font-family: Poppins, sans-serif; margin-bottom: 0.5rem;'>Benchmark Results</h2>";
+      html += "<p style='color: var(--text-muted); font-size: 0.875rem; margin-bottom: 1.25rem;'>";
+      if (metadata.skill_name) html += "<strong>" + escapeHtml(metadata.skill_name) + "</strong> &mdash; ";
+      if (metadata.timestamp) html += metadata.timestamp + " &mdash; ";
+      if (metadata.evals_run) html += "Evals: " + metadata.evals_run.join(", ") + " &mdash; ";
+      html += (metadata.runs_per_configuration || "?") + " runs per configuration";
+      html += "</p>";
+
+      // Summary table
+      html += '<table class="benchmark-table">';
+
+      function fmtStat(stat, pct) {
+        if (!stat) return "¡X";
+        const suffix = pct ? "%" : "";
+        const m = pct ? (stat.mean * 100).toFixed(0) : stat.mean.toFixed(1);
+        const s = pct ? (stat.stddev * 100).toFixed(0) : stat.stddev.toFixed(1);
+        return m + suffix + " ¡Ó " + s + suffix;
+      }
+
+      function deltaClass(val) {
+        if (!val) return "";
+        const n = parseFloat(val);
+        if (n > 0) return "benchmark-delta-positive";
+        if (n < 0) return "benchmark-delta-negative";
+        return "";
+      }
+
+      // Discover config names dynamically (everything except "delta")
+      const configs = Object.keys(summary).filter(k => k !== "delta");
+      const configA = configs[0] || "config_a";
+      const configB = configs[1] || "config_b";
+      const labelA = configA.replace(/_/g, " ").replace(/\b\w/g, c => c.toUpperCase());
+      const labelB = configB.replace(/_/g, " ").replace(/\b\w/g, c => c.toUpperCase());
+      const a = summary[configA] || {};
+      const b = summary[configB] || {};
+      const delta = summary.delta || {};
+
+      html += "<thead><tr><th>Metric</th><th>" + escapeHtml(labelA) + "</th><th>" + escapeHtml(labelB) + "</th><th>Delta</th></tr></thead>";
+      html += "<tbody>";
+
+      html += "<tr><td><strong>Pass Rate</strong></td>";
+      html += "<td>" + fmtStat(a.pass_rate, true) + "</td>";
+      html += "<td>" + fmtStat(b.pass_rate, true) + "</td>";
+      html += '<td class="' + deltaClass(delta.pass_rate) + '">' + (delta.pass_rate || "¡X") + "</td></tr>";
+
+      // Time (only show row if data exists)
+      if (a.time_seconds || b.time_seconds) {
+        html += "<tr><td><strong>Time (s)</strong></td>";
+        html += "<td>" + fmtStat(a.time_seconds, false) + "</td>";
+        html += "<td>" + fmtStat(b.time_seconds, false) + "</td>";
+        html += '<td class="' + deltaClass(delta.time_seconds) + '">' + (delta.time_seconds ? delta.time_seconds + "s" : "¡X") + "</td></tr>";
+      }
+
+      // Tokens (only show row if data exists)
+      if (a.tokens || b.tokens) {
+        html += "<tr><td><strong>Tokens</strong></td>";
+        html += "<td>" + fmtStat(a.tokens, false) + "</td>";
+        html += "<td>" + fmtStat(b.tokens, false) + "</td>";
+        html += '<td class="' + deltaClass(delta.tokens) + '">' + (delta.tokens || "¡X") + "</td></tr>";
+      }
+
+      html += "</tbody></table>";
+
+      // Per-eval breakdown (if runs data available)
+      const runs = data.runs || [];
+      if (runs.length > 0) {
+        const evalIds = [...new Set(runs.map(r => r.eval_id))].sort((a, b) => a - b);
+
+        html += "<h3 style='font-family: Poppins, sans-serif; margin-bottom: 0.75rem;'>Per-Eval Breakdown</h3>";
+
+        const hasTime = runs.some(r => r.result && r.result.time_seconds != null);
+        const hasErrors = runs.some(r => r.result && r.result.errors > 0);
+
+        for (const evalId of evalIds) {
+          const evalRuns = runs.filter(r => r.eval_id === evalId);
+          const evalName = evalRuns[0] && evalRuns[0].eval_name ? evalRuns[0].eval_name : "Eval " + evalId;
+
+          html += "<h4 style='font-family: Poppins, sans-serif; margin: 1rem 0 0.5rem; color: var(--text);'>" + escapeHtml(evalName) + "</h4>";
+          html += '<table class="benchmark-table">';
+          html += "<thead><tr><th>Config</th><th>Run</th><th>Pass Rate</th>";
+          if (hasTime) html += "<th>Time (s)</th>";
+          if (hasErrors) html += "<th>Crashes During Execution</th>";
+          html += "</tr></thead>";
+          html += "<tbody>";
+
+          // Group by config and render with average rows
+          const configGroups = [...new Set(evalRuns.map(r => r.configuration))];
+          for (let ci = 0; ci < configGroups.length; ci++) {
+            const config = configGroups[ci];
+            const configRuns = evalRuns.filter(r => r.configuration === config);
+            if (configRuns.length === 0) continue;
+
+            const rowClass = ci === 0 ? "benchmark-row-with" : "benchmark-row-without";
+            const configLabel = config.replace(/_/g, " ").replace(/\b\w/g, c => c.toUpperCase());
+
+            for (const run of configRuns) {
+              const r = run.result || {};
+              const prClass = r.pass_rate >= 0.8 ? "benchmark-delta-positive" : r.pass_rate < 0.5 ? "benchmark-delta-negative" : "";
+              html += '<tr class="' + rowClass + '">';
+              html += "<td>" + configLabel + "</td>";
+              html += "<td>" + run.run_number + "</td>";
+              html += '<td class="' + prClass + '">' + ((r.pass_rate || 0) * 100).toFixed(0) + "% (" + (r.passed || 0) + "/" + (r.total || 0) + ")</td>";
+              if (hasTime) html += "<td>" + (r.time_seconds != null ? r.time_seconds.toFixed(1) : "¡X") + "</td>";
+              if (hasErrors) html += "<td>" + (r.errors || 0) + "</td>";
+              html += "</tr>";
+            }
+
+            // Average row
+            const rates = configRuns.map(r => (r.result || {}).pass_rate || 0);
+            const avgRate = rates.reduce((a, b) => a + b, 0) / rates.length;
+            const avgPrClass = avgRate >= 0.8 ? "benchmark-delta-positive" : avgRate < 0.5 ? "benchmark-delta-negative" : "";
+            html += '<tr class="benchmark-row-avg ' + rowClass + '">';
+            html += "<td>" + configLabel + "</td>";
+            html += "<td>Avg</td>";
+            html += '<td class="' + avgPrClass + '">' + (avgRate * 100).toFixed(0) + "%</td>";
+            if (hasTime) {
+              const times = configRuns.map(r => (r.result || {}).time_seconds).filter(t => t != null);
+              html += "<td>" + (times.length ? (times.reduce((a, b) => a + b, 0) / times.length).toFixed(1) : "¡X") + "</td>";
+            }
+            if (hasErrors) html += "<td></td>";
+            html += "</tr>";
+          }
+          html += "</tbody></table>";
+
+          // Per-assertion detail for this eval
+          const runsWithExpectations = {};
+          for (const config of configGroups) {
+            runsWithExpectations[config] = evalRuns.filter(r => r.configuration === config && r.expectations && r.expectations.length > 0);
+          }
+          const hasAnyExpectations = Object.values(runsWithExpectations).some(runs => runs.length > 0);
+          if (hasAnyExpectations) {
+            // Collect all unique assertion texts across all configs
+            const allAssertions = [];
+            const seen = new Set();
+            for (const config of configGroups) {
+              for (const run of runsWithExpectations[config]) {
+                for (const exp of (run.expectations || [])) {
+                  if (!seen.has(exp.text)) {
+                    seen.add(exp.text);
+                    allAssertions.push(exp.text);
+                  }
+                }
+              }
+            }
+
+            html += '<table class="benchmark-table" style="margin-top: 0.5rem;">';
+            html += "<thead><tr><th>Assertion</th>";
+            for (const config of configGroups) {
+              const label = config.replace(/_/g, " ").replace(/\b\w/g, c => c.toUpperCase());
+              html += "<th>" + escapeHtml(label) + "</th>";
+            }
+            html += "</tr></thead><tbody>";
+
+            for (const assertionText of allAssertions) {
+              html += "<tr><td>" + escapeHtml(assertionText) + "</td>";
+
+              for (const config of configGroups) {
+                html += "<td>";
+                for (const run of runsWithExpectations[config]) {
+                  const exp = (run.expectations || []).find(e => e.text === assertionText);
+                  if (exp) {
+                    const cls = exp.passed ? "benchmark-delta-positive" : "benchmark-delta-negative";
+                    const icon = exp.passed ? "\u2713" : "\u2717";
+                    html += '<span class="' + cls + '" title="Run ' + run.run_number + ': ' + escapeHtml(exp.evidence || "") + '">' + icon + "</span> ";
+                  } else {
+                    html += "¡X ";
+                  }
+                }
+                html += "</td>";
+              }
+              html += "</tr>";
+            }
+            html += "</tbody></table>";
+          }
+        }
+      }
+
+      // Notes
+      if (notes.length > 0) {
+        html += '<div class="benchmark-notes">';
+        html += "<h3>Analysis Notes</h3>";
+        html += "<ul>";
+        for (const note of notes) {
+          html += "<li>" + escapeHtml(note) + "</li>";
+        }
+        html += "</ul></div>";
+      }
+
+      container.innerHTML = html;
+    }
+
+    // ---- Start ----
+    init();
+    renderBenchmark();
+  </script>
+</body>
+</html>

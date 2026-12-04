@@ -1,0 +1,11 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "plugins": ["envsitter-guard@0.1.1"],
+  "permissions": [
+    { "action": "shell", "resource": "herdr *", "effect": "allow" },
+    { "action": "shell", "resource": "herdr.exe *", "effect": "allow" },
+    { "action": "shell", "resource": "hc *", "effect": "allow" },
+    { "action": "shell", "resource": "hc.exe *", "effect": "allow" },
+    { "action": "shell", "resource": "~/.agents/skills/herdr/references", "effect": "allow" }
+  ]
+}

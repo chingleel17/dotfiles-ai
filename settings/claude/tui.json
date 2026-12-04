@@ -1,0 +1,8 @@
+{
+    "$schema": "https://opencode.ai/tui.json",
+    "theme": "tokyonight",
+    "plugin": [
+        "@slkiser/opencode-quota"
+    ],
+    "mouse": false
+}

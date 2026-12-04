@@ -1,0 +1,381 @@
+<!DOCTYPE html><html><head>
+      <title>oh-my-opencode-agents</title>
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      
+      <link rel="stylesheet" href="file:///c:\Users\kere4\.vscode-insiders\extensions\shd101wyy.markdown-preview-enhanced-0.8.20\crossnote\dependencies\katex\katex.min.css">
+      
+      
+      
+      
+      
+      <style>
+      code[class*=language-],pre[class*=language-]{color:#333;background:0 0;font-family:Consolas,"Liberation Mono",Menlo,Courier,monospace;text-align:left;white-space:pre;word-spacing:normal;word-break:normal;word-wrap:normal;line-height:1.4;-moz-tab-size:8;-o-tab-size:8;tab-size:8;-webkit-hyphens:none;-moz-hyphens:none;-ms-hyphens:none;hyphens:none}pre[class*=language-]{padding:.8em;overflow:auto;border-radius:3px;background:#f5f5f5}:not(pre)>code[class*=language-]{padding:.1em;border-radius:.3em;white-space:normal;background:#f5f5f5}.token.blockquote,.token.comment{color:#969896}.token.cdata{color:#183691}.token.doctype,.token.macro.property,.token.punctuation,.token.variable{color:#333}.token.builtin,.token.important,.token.keyword,.token.operator,.token.rule{color:#a71d5d}.token.attr-value,.token.regex,.token.string,.token.url{color:#183691}.token.atrule,.token.boolean,.token.code,.token.command,.token.constant,.token.entity,.token.number,.token.property,.token.symbol{color:#0086b3}.token.prolog,.token.selector,.token.tag{color:#63a35c}.token.attr-name,.token.class,.token.class-name,.token.function,.token.id,.token.namespace,.token.pseudo-class,.token.pseudo-element,.token.url-reference .token.variable{color:#795da3}.token.entity{cursor:help}.token.title,.token.title .token.punctuation{font-weight:700;color:#1d3e81}.token.list{color:#ed6a43}.token.inserted{background-color:#eaffea;color:#55a532}.token.deleted{background-color:#ffecec;color:#bd2c00}.token.bold{font-weight:700}.token.italic{font-style:italic}.language-json .token.property{color:#183691}.language-markup .token.tag .token.punctuation{color:#333}.language-css .token.function,code.language-css{color:#0086b3}.language-yaml .token.atrule{color:#63a35c}code.language-yaml{color:#183691}.language-ruby .token.function{color:#333}.language-markdown .token.url{color:#795da3}.language-makefile .token.symbol{color:#795da3}.language-makefile .token.variable{color:#183691}.language-makefile .token.builtin{color:#0086b3}.language-bash .token.keyword{color:#0086b3}pre[data-line]{position:relative;padding:1em 0 1em 3em}pre[data-line] .line-highlight-wrapper{position:absolute;top:0;left:0;background-color:transparent;display:block;width:100%}pre[data-line] .line-highlight{position:absolute;left:0;right:0;padding:inherit 0;margin-top:1em;background:hsla(24,20%,50%,.08);background:linear-gradient(to right,hsla(24,20%,50%,.1) 70%,hsla(24,20%,50%,0));pointer-events:none;line-height:inherit;white-space:pre}pre[data-line] .line-highlight:before,pre[data-line] .line-highlight[data-end]:after{content:attr(data-start);position:absolute;top:.4em;left:.6em;min-width:1em;padding:0 .5em;background-color:hsla(24,20%,50%,.4);color:#f4f1ef;font:bold 65%/1.5 sans-serif;text-align:center;vertical-align:.3em;border-radius:999px;text-shadow:none;box-shadow:0 1px #fff}pre[data-line] .line-highlight[data-end]:after{content:attr(data-end);top:auto;bottom:.4em}html body{font-family:'Helvetica Neue',Helvetica,'Segoe UI',Arial,freesans,sans-serif;font-size:16px;line-height:1.6;color:#333;background-color:#fff;overflow:initial;box-sizing:border-box;word-wrap:break-word}html body>:first-child{margin-top:0}html body h1,html body h2,html body h3,html body h4,html body h5,html body h6{line-height:1.2;margin-top:1em;margin-bottom:16px;color:#000}html body h1{font-size:2.25em;font-weight:300;padding-bottom:.3em}html body h2{font-size:1.75em;font-weight:400;padding-bottom:.3em}html body h3{font-size:1.5em;font-weight:500}html body h4{font-size:1.25em;font-weight:600}html body h5{font-size:1.1em;font-weight:600}html body h6{font-size:1em;font-weight:600}html body h1,html body h2,html body h3,html body h4,html body h5{font-weight:600}html body h5{font-size:1em}html body h6{color:#5c5c5c}html body strong{color:#000}html body del{color:#5c5c5c}html body a:not([href]){color:inherit;text-decoration:none}html body a{color:#08c;text-decoration:none}html body a:hover{color:#00a3f5;text-decoration:none}html body img{max-width:100%}html body>p{margin-top:0;margin-bottom:16px;word-wrap:break-word}html body>ol,html body>ul{margin-bottom:16px}html body ol,html body ul{padding-left:2em}html body ol.no-list,html body ul.no-list{padding:0;list-style-type:none}html body ol ol,html body ol ul,html body ul ol,html body ul ul{margin-top:0;margin-bottom:0}html body li{margin-bottom:0}html body li.task-list-item{list-style:none}html body li>p{margin-top:0;margin-bottom:0}html body .task-list-item-checkbox{margin:0 .2em .25em -1.8em;vertical-align:middle}html body .task-list-item-checkbox:hover{cursor:pointer}html body blockquote{margin:16px 0;font-size:inherit;padding:0 15px;color:#5c5c5c;background-color:#f0f0f0;border-left:4px solid #d6d6d6}html body blockquote>:first-child{margin-top:0}html body blockquote>:last-child{margin-bottom:0}html body hr{height:4px;margin:32px 0;background-color:#d6d6d6;border:0 none}html body table{margin:10px 0 15px 0;border-collapse:collapse;border-spacing:0;display:block;width:100%;overflow:auto;word-break:normal;word-break:keep-all}html body table th{font-weight:700;color:#000}html body table td,html body table th{border:1px solid #d6d6d6;padding:6px 13px}html body dl{padding:0}html body dl dt{padding:0;margin-top:16px;font-size:1em;font-style:italic;font-weight:700}html body dl dd{padding:0 16px;margin-bottom:16px}html body code{font-family:Menlo,Monaco,Consolas,'Courier New',monospace;font-size:.85em;color:#000;background-color:#f0f0f0;border-radius:3px;padding:.2em 0}html body code::after,html body code::before{letter-spacing:-.2em;content:'\00a0'}html body pre>code{padding:0;margin:0;word-break:normal;white-space:pre;background:0 0;border:0}html body .highlight{margin-bottom:16px}html body .highlight pre,html body pre{padding:1em;overflow:auto;line-height:1.45;border:#d6d6d6;border-radius:3px}html body .highlight pre{margin-bottom:0;word-break:normal}html body pre code,html body pre tt{display:inline;max-width:initial;padding:0;margin:0;overflow:initial;line-height:inherit;word-wrap:normal;background-color:transparent;border:0}html body pre code:after,html body pre code:before,html body pre tt:after,html body pre tt:before{content:normal}html body blockquote,html body dl,html body ol,html body p,html body pre,html body ul{margin-top:0;margin-bottom:16px}html body kbd{color:#000;border:1px solid #d6d6d6;border-bottom:2px solid #c7c7c7;padding:2px 4px;background-color:#f0f0f0;border-radius:3px}@media print{html body{background-color:#fff}html body h1,html body h2,html body h3,html body h4,html body h5,html body h6{color:#000;page-break-after:avoid}html body blockquote{color:#5c5c5c}html body pre{page-break-inside:avoid}html body table{display:table}html body img{display:block;max-width:100%;max-height:100%}html body code,html body pre{word-wrap:break-word;white-space:pre}}.markdown-preview{width:100%;height:100%;box-sizing:border-box}.markdown-preview ul{list-style:disc}.markdown-preview ul ul{list-style:circle}.markdown-preview ul ul ul{list-style:square}.markdown-preview ol{list-style:decimal}.markdown-preview ol ol,.markdown-preview ul ol{list-style-type:lower-roman}.markdown-preview ol ol ol,.markdown-preview ol ul ol,.markdown-preview ul ol ol,.markdown-preview ul ul ol{list-style-type:lower-alpha}.markdown-preview .newpage,.markdown-preview .pagebreak{page-break-before:always}.markdown-preview pre.line-numbers{position:relative;padding-left:3.8em;counter-reset:linenumber}.markdown-preview pre.line-numbers>code{position:relative}.markdown-preview pre.line-numbers .line-numbers-rows{position:absolute;pointer-events:none;top:1em;font-size:100%;left:0;width:3em;letter-spacing:-1px;border-right:1px solid #999;-webkit-user-select:none;-moz-user-select:none;-ms-user-select:none;user-select:none}.markdown-preview pre.line-numbers .line-numbers-rows>span{pointer-events:none;display:block;counter-increment:linenumber}.markdown-preview pre.line-numbers .line-numbers-rows>span:before{content:counter(linenumber);color:#999;display:block;padding-right:.8em;text-align:right}.markdown-preview .mathjax-exps .MathJax_Display{text-align:center!important}.markdown-preview:not([data-for=preview]) .code-chunk .code-chunk-btn-group{display:none}.markdown-preview:not([data-for=preview]) .code-chunk .status{display:none}.markdown-preview:not([data-for=preview]) .code-chunk .output-div{margin-bottom:16px}.markdown-preview .md-toc{padding:0}.markdown-preview .md-toc .md-toc-link-wrapper .md-toc-link{display:inline;padding:.25rem 0}.markdown-preview .md-toc .md-toc-link-wrapper .md-toc-link div,.markdown-preview .md-toc .md-toc-link-wrapper .md-toc-link p{display:inline}.markdown-preview .md-toc .md-toc-link-wrapper.highlighted .md-toc-link{font-weight:800}.scrollbar-style::-webkit-scrollbar{width:8px}.scrollbar-style::-webkit-scrollbar-track{border-radius:10px;background-color:transparent}.scrollbar-style::-webkit-scrollbar-thumb{border-radius:5px;background-color:rgba(150,150,150,.66);border:4px solid rgba(150,150,150,.66);background-clip:content-box}html body[for=html-export]:not([data-presentation-mode]){position:relative;width:100%;height:100%;top:0;left:0;margin:0;padding:0;overflow:auto}html body[for=html-export]:not([data-presentation-mode]) .markdown-preview{position:relative;top:0;min-height:100vh}@media screen and (min-width:914px){html body[for=html-export]:not([data-presentation-mode]) .markdown-preview{padding:2em calc(50% - 457px + 2em)}}@media screen and (max-width:914px){html body[for=html-export]:not([data-presentation-mode]) .markdown-preview{padding:2em}}@media screen and (max-width:450px){html body[for=html-export]:not([data-presentation-mode]) .markdown-preview{font-size:14px!important;padding:1em}}@media print{html body[for=html-export]:not([data-presentation-mode]) #sidebar-toc-btn{display:none}}html body[for=html-export]:not([data-presentation-mode]) #sidebar-toc-btn{position:fixed;bottom:8px;left:8px;font-size:28px;cursor:pointer;color:inherit;z-index:99;width:32px;text-align:center;opacity:.4}html body[for=html-export]:not([data-presentation-mode])[html-show-sidebar-toc] #sidebar-toc-btn{opacity:1}html body[for=html-export]:not([data-presentation-mode])[html-show-sidebar-toc] .md-sidebar-toc{position:fixed;top:0;left:0;width:300px;height:100%;padding:32px 0 48px 0;font-size:14px;box-shadow:0 0 4px rgba(150,150,150,.33);box-sizing:border-box;overflow:auto;background-color:inherit}html body[for=html-export]:not([data-presentation-mode])[html-show-sidebar-toc] .md-sidebar-toc::-webkit-scrollbar{width:8px}html body[for=html-export]:not([data-presentation-mode])[html-show-sidebar-toc] .md-sidebar-toc::-webkit-scrollbar-track{border-radius:10px;background-color:transparent}html body[for=html-export]:not([data-presentation-mode])[html-show-sidebar-toc] .md-sidebar-toc::-webkit-scrollbar-thumb{border-radius:5px;background-color:rgba(150,150,150,.66);border:4px solid rgba(150,150,150,.66);background-clip:content-box}html body[for=html-export]:not([data-presentation-mode])[html-show-sidebar-toc] .md-sidebar-toc a{text-decoration:none}html body[for=html-export]:not([data-presentation-mode])[html-show-sidebar-toc] .md-sidebar-toc .md-toc{padding:0 16px}html body[for=html-export]:not([data-presentation-mode])[html-show-sidebar-toc] .md-sidebar-toc .md-toc .md-toc-link-wrapper .md-toc-link{display:inline;padding:.25rem 0}html body[for=html-export]:not([data-presentation-mode])[html-show-sidebar-toc] .md-sidebar-toc .md-toc .md-toc-link-wrapper .md-toc-link div,html body[for=html-export]:not([data-presentation-mode])[html-show-sidebar-toc] .md-sidebar-toc .md-toc .md-toc-link-wrapper .md-toc-link p{display:inline}html body[for=html-export]:not([data-presentation-mode])[html-show-sidebar-toc] .md-sidebar-toc .md-toc .md-toc-link-wrapper.highlighted .md-toc-link{font-weight:800}html body[for=html-export]:not([data-presentation-mode])[html-show-sidebar-toc] .markdown-preview{left:300px;width:calc(100% - 300px);padding:2em calc(50% - 457px - 300px / 2);margin:0;box-sizing:border-box}@media screen and (max-width:1274px){html body[for=html-export]:not([data-presentation-mode])[html-show-sidebar-toc] .markdown-preview{padding:2em}}@media screen and (max-width:450px){html body[for=html-export]:not([data-presentation-mode])[html-show-sidebar-toc] .markdown-preview{width:100%}}html body[for=html-export]:not([data-presentation-mode]):not([html-show-sidebar-toc]) .markdown-preview{left:50%;transform:translateX(-50%)}html body[for=html-export]:not([data-presentation-mode]):not([html-show-sidebar-toc]) .md-sidebar-toc{display:none}
+/* Please visit the URL below for more information: */
+/*   https://shd101wyy.github.io/markdown-preview-enhanced/#/customize-css */
+
+      </style>
+      <!-- The content below will be included at the end of the <head> element. --><script type="text/javascript">
+  document.addEventListener("DOMContentLoaded", function () {
+    // your code here
+  });
+</script></head><body for="html-export">
+    
+    
+      <div class="crossnote markdown-preview  ">
+      
+<h1 id="ohmyopencode-子代理模式說明">OhMyOpenCode 子代理模式說明 </h1>
+<blockquote>
+<p>快速參考指南 - 了解何時使用哪個代理</p>
+<p><strong>更新日期：2026-02-02</strong> | 版本：v2.0 (新增 Hephaestus &amp; Atlas)</p>
+</blockquote>
+<hr>
+<h2 id="-協調者類-orchestrators">🎯 協調者類 (Orchestrators) </h2>
+<p>這些是<strong>總指揮代理</strong>，負責協調其他代理完成任務。</p>
+<table>
+<thead>
+<tr>
+<th>代理</th>
+<th>模型</th>
+<th>用途</th>
+<th>使用時機</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Sisyphus</strong></td>
+<td>claude-opus-4-5</td>
+<td>主要協調者</td>
+<td>預設使用，處理一般任務編排</td>
+</tr>
+<tr>
+<td><strong>Atlas</strong></td>
+<td>claude-sonnet-4-5</td>
+<td>大師級協調者</td>
+<td>複雜多代理協調、大型專案管理</td>
+</tr>
+<tr>
+<td><strong>Hephaestus</strong></td>
+<td>gpt-5.2-codex</td>
+<td>自主深度工作者</td>
+<td>需要深度專注的複雜任務，「正統工匠」</td>
+</tr>
+</tbody>
+</table>
+<p><strong>關鍵差別</strong>：</p>
+<ul>
+<li><strong>Sisyphus</strong> = 預設協調者，適合一般任務</li>
+<li><strong>Atlas</strong> = 大師級協調，適合複雜多步驟任務 (就是我現在的角色)</li>
+<li><strong>Hephaestus</strong> = 深度工作者，<strong>需要 gpt-5.2-codex 模型，無 fallback</strong>，適合需要長時間專注的複雜實作</li>
+</ul>
+<hr>
+<h2 id="-探索研究類-背景執行平行搜索">🔍 探索研究類 (背景執行，平行搜索) </h2>
+<table>
+<thead>
+<tr>
+<th>代理</th>
+<th>用途</th>
+<th>使用時機</th>
+<th>成本</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>explore</strong></td>
+<td>程式碼庫內部搜尋</td>
+<td>尋找「X 在哪裡？」「哪個檔案有 Y？」「找到做 Z 的程式碼」</td>
+<td>免費</td>
+</tr>
+<tr>
+<td><strong>librarian</strong></td>
+<td>外部資源搜尋</td>
+<td>查詢遠端程式碼庫、官方文件、開源範例、Context7、GitHub CLI</td>
+<td>便宜</td>
+</tr>
+</tbody>
+</table>
+<p><strong>關鍵差別</strong>：</p>
+<ul>
+<li><code>explore</code> = 搜尋<strong>你自己的程式碼</strong></li>
+<li><code>librarian</code> = 搜尋<strong>外部資源和文件</strong></li>
+</ul>
+<hr>
+<h2 id="-諮詢顧問類-高階推理只讀不執行">🧠 諮詢顧問類 (高階推理，只讀不執行) </h2>
+<table>
+<thead>
+<tr>
+<th>代理</th>
+<th>用途</th>
+<th>使用時機</th>
+<th>成本</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>oracle</strong></td>
+<td>高 IQ 疑難排解</td>
+<td>複雜架構設計、艱難 Debug、2+ 次修復失敗後</td>
+<td>昂貴</td>
+</tr>
+<tr>
+<td><strong>metis</strong></td>
+<td>預規劃分析</td>
+<td>任務範圍模糊、需求不明確、識別隱藏意圖</td>
+<td>昂貴</td>
+</tr>
+<tr>
+<td><strong>momus</strong></td>
+<td>計畫審查</td>
+<td>評估工作計畫的清晰度、可驗證性和完整性</td>
+<td>昂貴</td>
+</tr>
+</tbody>
+</table>
+<p><strong>角色區分</strong>：</p>
+<ul>
+<li><strong>oracle</strong> = 技術專家 (Debug + 架構設計)</li>
+<li><strong>metis</strong> = 需求分析師 (釐清模糊需求)</li>
+<li><strong>momus</strong> = 品質審查員 (檢查計畫缺陷)</li>
+</ul>
+<hr>
+<h2 id="️-執行實作類-實際動手做">🛠️ 執行實作類 (實際動手做) </h2>
+<table>
+<thead>
+<tr>
+<th>代理</th>
+<th>用途</th>
+<th>使用時機</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>build</strong></td>
+<td>預設執行代理</td>
+<td>一般工具執行任務</td>
+</tr>
+<tr>
+<td><strong>sisyphus-junior</strong></td>
+<td>專注執行者</td>
+<td>有紀律但不委派，適合單一明確任務</td>
+</tr>
+<tr>
+<td><strong>general</strong></td>
+<td>通用多步驟執行</td>
+<td>複雜問題研究、多個平行工作單元</td>
+</tr>
+</tbody>
+</table>
+<p><strong>關鍵差別</strong>：</p>
+<ul>
+<li><code>build</code> = 預設工具執行者</li>
+<li><code>sisyphus-junior</code> = 專注型 (不自動委派給其他代理)</li>
+<li><code>general</code> = 並行處理多個子任務</li>
+</ul>
+<hr>
+<h2 id="-規劃類">📋 規劃類 </h2>
+<table>
+<thead>
+<tr>
+<th>代理</th>
+<th>模型</th>
+<th>用途</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Prometheus</strong></td>
+<td>claude-opus-4-5</td>
+<td>戰略規劃，創建結構化工作計畫</td>
+</tr>
+<tr>
+<td><strong>plan</strong></td>
+<td>-</td>
+<td>Prometheus 的別名，同一個代理</td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h2 id="️-媒體分析類">🖼️ 媒體分析類 </h2>
+<table>
+<thead>
+<tr>
+<th>代理</th>
+<th>模型</th>
+<th>用途</th>
+<th>使用時機</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>multimodal-looker</strong></td>
+<td>gemini-3-flash</td>
+<td>媒體檔案分析</td>
+<td>PDF、圖片、圖表的解讀，提取超越純文字的資訊</td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h2 id="-快速選擇對照表">📊 快速選擇對照表 </h2>
+<table>
+<thead>
+<tr>
+<th>你的需求</th>
+<th>推薦代理</th>
+<th>備註</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>一般任務編排</td>
+<td><strong>Sisyphus</strong></td>
+<td>預設協調者</td>
+</tr>
+<tr>
+<td>大型專案 / 複雜協調</td>
+<td><strong>Atlas</strong></td>
+<td>大師級協調</td>
+</tr>
+<tr>
+<td>深度複雜實作</td>
+<td><strong>Hephaestus</strong></td>
+<td>需 gpt-5.2-codex，無 fallback</td>
+</tr>
+<tr>
+<td>找自己程式碼裡的東西</td>
+<td><strong>explore</strong></td>
+<td>免費</td>
+</tr>
+<tr>
+<td>查外部 library 文件 / 範例</td>
+<td><strong>librarian</strong></td>
+<td>便宜</td>
+</tr>
+<tr>
+<td>複雜 Bug 無法解決</td>
+<td><strong>oracle</strong></td>
+<td>昂貴</td>
+</tr>
+<tr>
+<td>需求不清楚，想釐清範圍</td>
+<td><strong>metis</strong></td>
+<td>昂貴</td>
+</tr>
+<tr>
+<td>想確認計畫是否完整</td>
+<td><strong>momus</strong></td>
+<td>昂貴</td>
+</tr>
+<tr>
+<td>分析圖片或 PDF 內容</td>
+<td><strong>multimodal-looker</strong></td>
+<td>gemini-3-flash</td>
+</tr>
+<tr>
+<td>單一明確任務快速執行</td>
+<td><strong>sisyphus-junior</strong></td>
+<td>-</td>
+</tr>
+<tr>
+<td>需要制定完整工作計畫</td>
+<td><strong>Prometheus / plan</strong></td>
+<td>claude-opus-4-5</td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h2 id="-典型工作流程範例">🔄 典型工作流程範例 </h2>
+<pre data-role="codeBlock" data-info="" class="language-text"><code>使用者：幫我加個新功能 X
+  ↓
+[Atlas/Sisyphus 檢查 Intent Gate]
+  ↓
+→ 模糊？→ 啟動 metis 分析需求
+→ 需要搜尋現有程式碼？→ 並行啟動 explore (內部) + librarian (外部)
+→ 複雜架構？→ 諮詢 oracle
+→ 要寫計畫？→ 啟動 Prometheus
+  ↓
+[執行階段]
+→ 單一簡單任務 → sisyphus-junior 或 build
+→ 多子任務 → general 並行執行
+→ 深度複雜實作 → Hephaestus(需 gpt-5.2-codex)
+  ↓
+[完成前]
+→ 啟動 momus 審查品質(可選)
+</code></pre><hr>
+<h2 id="-使用技巧">💡 使用技巧 </h2>
+<ol>
+<li><strong>並行執行</strong>：explore 和 librarian 可以同時啟動，加快搜索速度</li>
+<li><strong>背景執行</strong>：研究類代理 (explore/librarian) 預設在背景執行，不阻塞主流程</li>
+<li><strong>成本考量</strong>：oracle/metis/momus 較昂貴，只在真正需要時使用</li>
+<li><strong>模型限制</strong>：Hephaestus <strong>必須使用 gpt-5.2-codex</strong>，沒有 fallback 模型</li>
+<li><strong>持續對話</strong>：使用 <code>session_id</code> 可繼續同一代理的對話，保留完整上下文</li>
+<li><strong>協調者選擇</strong>：
+<ul>
+<li>一般任務 → Sisyphus</li>
+<li>複雜多代理協調 → Atlas</li>
+<li>深度專注實作 → Hephaestus</li>
+</ul>
+</li>
+</ol>
+<hr>
+<h2 id="-代理命名由來-希臘神話">🎭 代理命名由來 (希臘神話) </h2>
+<table>
+<thead>
+<tr>
+<th>代理</th>
+<th>神話角色</th>
+<th>寓意</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Sisyphus</strong></td>
+<td>西西弗斯</td>
+<td>永不停歇地推石頭上山，象徵持續不斷的編碼工作</td>
+</tr>
+<tr>
+<td><strong>Atlas</strong></td>
+<td>阿特拉斯</td>
+<td>擎天神，支撐整個天空，象徵協調所有代理的總指揮</td>
+</tr>
+<tr>
+<td><strong>Hephaestus</strong></td>
+<td>赫菲斯托斯</td>
+<td>火神與工匠之神，象徵深度專注的工藝精神</td>
+</tr>
+<tr>
+<td><strong>Prometheus</strong></td>
+<td>普羅米修斯</td>
+<td>先知之神，象徵戰略規劃與遠見</td>
+</tr>
+<tr>
+<td><strong>Oracle</strong></td>
+<td>神諭</td>
+<td>傳達神意，象徵高階諮詢與解答</td>
+</tr>
+<tr>
+<td><strong>Metis</strong></td>
+<td>墨提斯</td>
+<td>智慧女神，象徵深思熟慮的規劃</td>
+</tr>
+<tr>
+<td><strong>Momus</strong></td>
+<td>摩墨斯</td>
+<td>嘲諷之神，象徵嚴格的品質審查</td>
+</tr>
+</tbody>
+</table>
+<hr>
+<p><em>最後更新：2026-02-02</em><br>
+<em>資料來源：OhMyOpenCode <a href="http://AGENTS.md">AGENTS.md</a> (Branch: feat/hephaestus-agent)</em></p>
+
+      </div>
+      
+      
+    
+    
+    
+    
+    
+    
+  
+    </body></html>

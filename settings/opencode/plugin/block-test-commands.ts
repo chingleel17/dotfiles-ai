@@ -1,0 +1,30 @@
+import { existsSync, realpathSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+import { Plugin } from '@opencode/plugin';
+
+export default Plugin.define({
+  id: 'block-test-commands',
+  async setup(ctx) {
+    const claudeHook = join(homedir(), '.claude', 'hooks', 'block-test-commands.mjs');
+    const hookUrl = existsSync(claudeHook)
+      ? pathToFileURL(claudeHook)
+      : new URL(
+        '../../../agents/hooks/block-test-commands.mjs',
+        pathToFileURL(realpathSync(fileURLToPath(import.meta.url))),
+      );
+    const { findBlockedTestCommand } = await import(hookUrl.href);
+
+    await ctx.shell.hook('create.before', ({ command, env }) => {
+      const blockedLabel = findBlockedTestCommand(command, { environment: env });
+      if (blockedLabel !== null) {
+        throw new Error(
+          `[BLOCKED] ${blockedLabel} requires APP_ENV=testing. `
+          + 'Use an isolated test database and explicitly set APP_ENV=testing.',
+        );
+      }
+    });
+  },
+});

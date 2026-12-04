@@ -1,0 +1,85 @@
+{
+  "expectations": [
+    {
+      "text": "回應說明 Notion 連結 URL 編碼的格式特性（%XX 或 URL encode）",
+      "passed": true,
+      "evidence": "\"檔案內的連結使用 **URL 編碼的相對路徑**：\\n\\n```markdown\\n[功能說明](%E7%B3%BB%E7%B5%B1%E6%9E%B6%E6%A7%8B%20abc123def456789012345678901234567890.md)\\n```\\n\\nURL 解碼後其實是：\\n```markdown\\n[功能說明](系統架構 abc123def456789012345678901234567890.md)\\n```\""
+    },
+    {
+      "text": "提到 UUID 是識別頁面的依據（32 字元 hex）",
+      "passed": true,
+      "evidence": "\"Notion 匯出的每個 `.md` 檔名末尾都會附一串 **32 字元的十六進位 UUID**，用空格隔開\" 且在腳本中明確定義 \"UUID_PATTERN = re.compile(r'^(.+?)\\s+([0-9a-f]{32})$')\" 並說明 \"核心概念：**用 UUID 做唯一識別**，因為連結目標就是靠 UUID 對應的。\""
+    },
+    {
+      "text": "說明目標格式為 Obsidian wiki link（[[頁面名]] 格式）",
+      "passed": true,
+      "evidence": "\"Obsidian 用 **Wiki Link**，不需要路徑也不需要 `.md` 後綴：\\n\\n```markdown\\n[[系統架構]]\\n```\" 且在轉換邏輯中清楚示範 \"結果：[[系統架構]]\\n      或 [[系統架構|顯示文字]]（如果顯示文字跟頁面名不同）\""
+    },
+    {
+      "text": "提供具體的 FILE_MAPPING 概念或資料結構說明",
+      "passed": true,
+      "evidence": "明確定義了 FILE_MAPPING 的表格結構和用途：\"\\n| UUID（32 字元） | 原始檔名 | 目標名稱（去掉 UUID） |\\n|---|---|---|\\n| `3d9a4795266742a8b6085ac58b140801` | 系統架構 3d9a...01.md | 系統架構 |\" 以及程式碼中 \"FILE_MAPPING = {}  # uuid -> clean_name（不含 .md）\" 的實現。"
+    },
+    {
+      "text": "有明確的步驟計劃（至少提到分析目錄、建立映射、腳本轉換三個步驟）",
+      "passed": true,
+      "evidence": "完整列出六大步驟：\"### 步驟 1：掃描匯出目錄\" 、\"### 步驟 2：建立檔案映射表（FILE_MAPPING）\"、\"### 步驟 3：轉換連結格式\"、\"### 步驟 4：處理圖片（如果有）\"、\"### 步驟 5：排除不需要的頁面\"、\"### 步驟 6：重新命名檔案\"，遠超過三個步驟的要求，且提供完整的自動化腳本實現。"
+    }
+  ],
+  "summary": {
+    "passed": 5,
+    "failed": 0,
+    "total": 5,
+    "pass_rate": 1.0
+  },
+  "execution_metrics": {
+    "tool_calls": {
+      "Write": 2
+    },
+    "total_tool_calls": 2,
+    "total_steps": 1,
+    "files_created": [
+      "response.md",
+      "metrics.json"
+    ],
+    "errors_encountered": 0,
+    "output_chars": 4380,
+    "transcript_chars": 0
+  },
+  "claims": [
+    {
+      "claim": "Notion 匯出檔名末尾附 32 字元十六進位 UUID",
+      "type": "factual",
+      "verified": true,
+      "evidence": "\"Notion 匯出的每個 `.md` 檔名末尾都會附一串 **32 字元的十六進位 UUID**\""
+    },
+    {
+      "claim": "Notion 內部連結使用 URL 編碼的相對路徑",
+      "type": "factual",
+      "verified": true,
+      "evidence": "\"檔案內的連結使用 **URL 編碼的相對路徑**\" 並提供具體例子 %E7%B3%BB%E7%B5%B1..."
+    },
+    {
+      "claim": "UUID 做為連結對應的唯一識別基礎",
+      "type": "process",
+      "verified": true,
+      "evidence": "\"核心概念：**用 UUID 做唯一識別**，因為連結目標就是靠 UUID 對應的。\""
+    },
+    {
+      "claim": "提供完整的 Python 自動化轉換腳本",
+      "type": "process",
+      "verified": true,
+      "evidence": "整個第三部分 \"## 三、自動化腳本（Python）\" 提供超過 100 行的完整可執行程式碼，涵蓋掃描、映射、轉換邏輯。"
+    },
+    {
+      "claim": "提供驗證清單確保遷移品質",
+      "type": "quality",
+      "verified": true,
+      "evidence": "\"## 四、驗證清單\" 提供 5 項具體的檢查項目，包括 Wiki 連結格式、UUID 清理、圖片驗證、外部連結保留、數量核對、壞連結檢測。"
+    }
+  ],
+  "eval_feedback": {
+    "suggestions": [],
+    "overall": "完美符合所有預期。回應結構清晰、概念說明完整、範例具體、代碼可行、驗證流程周密。五個預期全數通過，在格式說明、UUID 解釋、目標格式、資料結構和步驟計劃上都提供了高質量的內容。"
+  }
+}

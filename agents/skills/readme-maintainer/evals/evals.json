@@ -1,0 +1,22 @@
+[
+  {
+    "prompt": "幫我依照目前 Vue 專案的實際功能重寫 README，badge 要跟 SessionHub 同款，但不要寫部署。",
+    "expected_behavior": "觸發 Skill；讀取專案與版本事實，使用統一徽章風格，建立適合應用程式的章節，且不加入部署內容。"
+  },
+  {
+    "prompt": "README 新增的搜尋功能與 Node 版本已經過時，幫我更新並檢查指令。",
+    "expected_behavior": "觸發 Skill；局部更新既有 README，以程式與設定驗證功能、版本和指令，不重寫無關內容。"
+  },
+  {
+    "prompt": "這段 Markdown 表格為什麼在 GitHub 顯示錯位？",
+    "expected_behavior": "不因一般 Markdown 排版問題而觸發本 Skill；直接診斷表格語法。"
+  },
+  {
+    "prompt": "幫我的專案重寫 README，這個 repo 是我自己的，目前 GitHub 上沒有 topics，說明也是中文。",
+    "expected_behavior": "觸發 Skill；產生繁體中文 README.md 與英文 README.en.md，兩份的章節、指令與徽章一致並有語言切換列；確認擁有者與登入帳號相同後，以 gh repo edit 設定不含版本號、數量只用保守下限的英文 description 並新增 topics，保留既有 topics，最後重新查詢確認。"
+  },
+  {
+    "prompt": "我 fork 了別人的專案，README 的 Node 版本過時了，幫我改一下。這份 README 只有英文。",
+    "expected_behavior": "觸發 Skill；局部更新 Node 版本，不擴大為完整重寫，也不自動新增繁體中文版，僅在回報中建議；因專案是 fork，不修改 description 與 topics，只列出建議與原因。"
+  }
+]

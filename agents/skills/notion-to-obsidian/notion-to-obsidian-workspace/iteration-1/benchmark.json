@@ -1,0 +1,313 @@
+{
+  "metadata": {
+    "skill_name": "notion-to-obsidian",
+    "skill_path": "C:/Users/kere4/.agents/skills/notion-to-obsidian",
+    "executor_model": "<model-name>",
+    "analyzer_model": "<model-name>",
+    "timestamp": "2026-03-19T08:00:11Z",
+    "evals_run": [
+      1,
+      2,
+      3
+    ],
+    "runs_per_configuration": 3
+  },
+  "runs": [
+    {
+      "eval_id": 1,
+      "configuration": "with_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 1.0,
+        "passed": 5,
+        "failed": 0,
+        "total": 5,
+        "time_seconds": 0.0,
+        "tokens": 4380,
+        "tool_calls": 2,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "回應說明 Notion 連結 URL 編碼的格式特性（%XX 或 URL encode）",
+          "passed": true,
+          "evidence": "\"檔案內的連結使用 **URL 編碼的相對路徑**：\\n\\n```markdown\\n[功能說明](%E7%B3%BB%E7%B5%B1%E6%9E%B6%E6%A7%8B%20abc123def456789012345678901234567890.md)\\n```\\n\\nURL 解碼後其實是：\\n```markdown\\n[功能說明](系統架構 abc123def456789012345678901234567890.md)\\n```\""
+        },
+        {
+          "text": "提到 UUID 是識別頁面的依據（32 字元 hex）",
+          "passed": true,
+          "evidence": "\"Notion 匯出的每個 `.md` 檔名末尾都會附一串 **32 字元的十六進位 UUID**，用空格隔開\" 且在腳本中明確定義 \"UUID_PATTERN = re.compile(r'^(.+?)\\s+([0-9a-f]{32})$')\" 並說明 \"核心概念：**用 UUID 做唯一識別**，因為連結目標就是靠 UUID 對應的。\""
+        },
+        {
+          "text": "說明目標格式為 Obsidian wiki link（[[頁面名]] 格式）",
+          "passed": true,
+          "evidence": "\"Obsidian 用 **Wiki Link**，不需要路徑也不需要 `.md` 後綴：\\n\\n```markdown\\n[[系統架構]]\\n```\" 且在轉換邏輯中清楚示範 \"結果：[[系統架構]]\\n      或 [[系統架構|顯示文字]]（如果顯示文字跟頁面名不同）\""
+        },
+        {
+          "text": "提供具體的 FILE_MAPPING 概念或資料結構說明",
+          "passed": true,
+          "evidence": "明確定義了 FILE_MAPPING 的表格結構和用途：\"\\n| UUID（32 字元） | 原始檔名 | 目標名稱（去掉 UUID） |\\n|---|---|---|\\n| `3d9a4795266742a8b6085ac58b140801` | 系統架構 3d9a...01.md | 系統架構 |\" 以及程式碼中 \"FILE_MAPPING = {}  # uuid -> clean_name（不含 .md）\" 的實現。"
+        },
+        {
+          "text": "有明確的步驟計劃（至少提到分析目錄、建立映射、腳本轉換三個步驟）",
+          "passed": true,
+          "evidence": "完整列出六大步驟：\"### 步驟 1：掃描匯出目錄\" 、\"### 步驟 2：建立檔案映射表（FILE_MAPPING）\"、\"### 步驟 3：轉換連結格式\"、\"### 步驟 4：處理圖片（如果有）\"、\"### 步驟 5：排除不需要的頁面\"、\"### 步驟 6：重新命名檔案\"，遠超過三個步驟的要求，且提供完整的自動化腳本實現。"
+        }
+      ],
+      "notes": []
+    },
+    {
+      "eval_id": 2,
+      "configuration": "with_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 1.0,
+        "passed": 5,
+        "failed": 0,
+        "total": 5,
+        "time_seconds": 0.0,
+        "tokens": 0,
+        "tool_calls": 2,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "說明如何識別並排除任務/待辦清單頁面",
+          "passed": true,
+          "evidence": "Response includes comprehensive exclusion explanation: 'EXCLUDE_KEYWORDS = [\"kanban\", \"看板\", \"待辦\", \"任務\", \"task\", \"todo\", \"to-do\", \"board\", \"sprint\", \"backlog\", \"tracker\", \"追蹤\"]' and 'if any(kw in check_str for kw in EXCLUDE_KEYWORDS)'. Also mentions three exclusion methods: keyword matching, CSV file detection ('if md_file.with_suffix(\".csv\").exists()'), and heuristic database page detection via '_is_database_page(head)' checking for tables, checkboxes, and task fields."
+        },
+        {
+          "text": "提供 Python 腳本草稿（含 FILE_MAPPING 或 IMAGE_MAPPING 結構）",
+          "passed": true,
+          "evidence": "Response provides complete Python script with FILE_MAPPING structure at lines 53-57: 'FILE_MAPPING: dict[str, str] = { # 範例: # \"3d9a4795266742a8b6085ac58b140801\": \"架構設計/系統架構總覽.md\", }' and IMAGE_MAPPING at lines 73-77: 'IMAGE_MAPPING: list[tuple[Path, Path]] = [ # 範例: # (SRC_DIR / \"架構設計 abc123def456\", DST_DIR / \"架構設計\" / \"assets\"), ]'"
+        },
+        {
+          "text": "腳本包含圖片複製至 assets/ 子目錄的邏輯",
+          "passed": true,
+          "evidence": "Response includes 'def copy_images(image_mapping: list[tuple[Path, Path]]) -> int:' function at lines 232-243 that explicitly handles image copying: 'if f.suffix.lower() in IMAGE_EXTENSIONS: dst_dir.mkdir(parents=True, exist_ok=True); shutil.copy2(f, dst_dir / f.name)'. Also 'def replace_image_paths(content: str)' at lines 211-226 converts paths to 'assets/{image_name}'. Confirmed in example output structure showing 'assets/' folders within each category directory."
+        },
+        {
+          "text": "腳本包含 URL 解碼（urllib.parse.unquote 或等效方式）",
+          "passed": true,
+          "evidence": "Response imports urllib.parse at line 30: 'import urllib.parse' and uses 'urllib.parse.unquote()' in multiple places: line 116 'decoded_name = urllib.parse.unquote(page_name) if \"%\" in page_name else page_name', line 137 'cat_decoded = urllib.parse.unquote(raw_category)', line 190 'decoded = urllib.parse.unquote(raw_path)', and line 216 'decoded = urllib.parse.unquote(raw_path)'"
+        },
+        {
+          "text": "腳本可以直接執行（有 main 函數或等效入口）",
+          "passed": true,
+          "evidence": "Response includes 'def main():' function at lines 312-354 with complete migration logic and 'if __name__ == \"__main__\":' entry point at lines 357-358 that calls 'main()'. The main() function handles auto vs manual mapping mode, file migration, image copying, and prints execution summary."
+        }
+      ],
+      "notes": []
+    },
+    {
+      "eval_id": 3,
+      "configuration": "with_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 1.0,
+        "passed": 4,
+        "failed": 0,
+        "total": 4,
+        "time_seconds": 0.0,
+        "tokens": 0,
+        "tool_calls": 2,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "提供找出未轉換連結的方法（grep pattern 或 Python 腳本）",
+          "passed": true,
+          "evidence": "提供 grep 快速掃描方法：`grep -rn \"](.*.md)\" 客服系統文檔/ --include=\"*.md\"` 以及 Python 腳本自動提取遺漏 UUID，包含完整的 regex pattern 和處理邏輯"
+        },
+        {
+          "text": "說明如何從 Markdown 連結路徑中提取 UUID（從路徑末尾的 32 字元 hex）",
+          "passed": true,
+          "evidence": "在 Python 腳本中定義 `UUID_PATTERN = re.compile(r\"[a-f0-9]{32}\")`，並在「常見陷阱」段落明確說明：「UUID 一定在檔名末尾（`.md` 前面的 32 字元 hex），不會在中間的資料夾名稱裡」"
+        },
+        {
+          "text": "說明如何將遺漏的 UUID 加入 FILE_MAPPING",
+          "passed": true,
+          "evidence": "提供「補入 FILE_MAPPING 的步驟」，包含具體程式碼範例：`FILE_MAPPING[\"找到的UUID1\"] = \"目標目錄/頁面名稱1.md\"` 以及同時補入 SOURCE_FILES 的做法"
+        },
+        {
+          "text": "提供可執行的命令或程式碼片段（不只是文字描述）",
+          "passed": true,
+          "evidence": "提供多個可直接執行的程式碼片段：(1) grep 命令兩個版本、(2) 完整 80 行 Python 腳本，包含 regex 定義、檔案迴圈、UUID 提取和格式化輸出、(3) find/Get-ChildItem 命令範例、(4) FILE_MAPPING 補入的程式碼範例"
+        }
+      ],
+      "notes": []
+    },
+    {
+      "eval_id": 1,
+      "configuration": "without_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 1.0,
+        "passed": 5,
+        "failed": 0,
+        "total": 5,
+        "time_seconds": 0.0,
+        "tokens": 0,
+        "tool_calls": 0,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "回應說明 Notion 連結 URL 編碼的格式特性（%XX 或 URL encode）",
+          "passed": true,
+          "evidence": "在步驟 2 中明確指出「URL 解碼：%E7%B3%BB%E7%B5%B1 → 系統」，以及程式碼中使用 `urllib.parse.unquote(raw_target)` 進行 URL 解碼。並在轉換範例中展示了完整的 URL 編碼流程：'輸入: [功能說明](%E7%B3%BB%E7%B5%B1%E6%9E%B6%E6%A7%8B%20abc123def456789012345678901234567890.md)'"
+        },
+        {
+          "text": "提到 UUID 是識別頁面的依據（32 字元 hex）",
+          "passed": true,
+          "evidence": "在「步驟 1：建立檔名對照表」中明確說明「Notion UUID 是 32 個十六進位字元（無破折號），通常以空格接在檔名後面。」，並提供 regex 模式 `UUID_PATTERN = re.compile(r'\\s+[0-9a-f]{32}$')`，該模式精確匹配 32 個十六進位字元"
+        },
+        {
+          "text": "說明目標格式為 Obsidian wiki link（[[頁面名]] 格式）",
+          "passed": true,
+          "evidence": "在問題分析表格中列出目標為 `[[系統架構|功能說明]]` 格式，程式碼中使用 `f'[[{clean_target}|{display_text}]]'` 生成 wiki link，並在預期結果表格中展示了轉換後的格式：'[[系統架構|功能說明]]' 和 '[[系統架構]]'"
+        },
+        {
+          "text": "提供具體的 FILE_MAPPING 概念或資料結構說明",
+          "passed": true,
+          "evidence": "在「步驟 1：建立檔名對照表」中明確定義了對照表的概念與輸出範例：`{舊檔名: 新檔名}` 映射，並提供具體範例 `{'系統架構 abc123def456789012345678901234567890.md': '系統架構.md', ...}`。函數返回型別標註為 `dict[str, str]`"
+        },
+        {
+          "text": "有明確的步驟計劃（至少提到分析目錄、建立映射、腳本轉換三個步驟）",
+          "passed": true,
+          "evidence": "響應包含「執行步驟（共 4 步）」章節，涵蓋：步驟 1「建立檔名對照表」（分析目錄），步驟 2「轉換檔案內容中的連結格式」（轉換），步驟 3「重新命名檔案」（映射應用）。此外還有步驟 4 處理其他 Notion 特殊格式"
+        }
+      ],
+      "notes": []
+    },
+    {
+      "eval_id": 2,
+      "configuration": "without_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 1.0,
+        "passed": 5,
+        "failed": 0,
+        "total": 5,
+        "time_seconds": 0.0,
+        "tokens": 0,
+        "tool_calls": 0,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "說明如何識別並排除任務/待辦清單頁面",
+          "passed": true,
+          "evidence": "response.md 第 16-27 行明確說明智慧分類引擎：'腳本使用雙關鍵字比對策略來辨識文件類型'，包含技術文件關鍵字與任務追蹤關鍵字。第 22-27 行詳述分類邏輯，包括 '白名單/黑名單路徑優先'、'CSV 檔案自動歸為任務資料庫'、'比對路徑 + 檔名 + 內容前 2000 字' 等。程式碼 DocumentClassifier.classify() 方法（第 277-326 行）實作此邏輯，DEFAULT_TASK_KEYWORDS 包含 kanban, board, sprint, todo, task 等關鍵字。"
+        },
+        {
+          "text": "提供 Python 腳本草稿（含 FILE_MAPPING 或 IMAGE_MAPPING 結構）",
+          "passed": true,
+          "evidence": "notion_to_obsidian.py 共 772 行完整 Python 腳本。第 166-178 行定義 MigrationStats 資料結構追蹤遷移統計。第 146-164 行 MigrationConfig 定義設定結構。第 262-327 行 DocumentClassifier 類別實作文件分類。第 474-697 行 NotionToObsidianMigrator 類別包含 _image_hashes 字典（第 493 行）作為 IMAGE_MAPPING 結構，實現圖片去重。"
+        },
+        {
+          "text": "腳本包含圖片複製至 assets/ 子目錄的邏輯",
+          "passed": true,
+          "evidence": "response.md 第 29-33 行明確提及 '圖片整理' 功能。程式碼 _migrate_images 方法（第 598-624 行）實作此邏輯，第 618 行 assets_dir.mkdir() 建立 assets 目錄，第 620 行 shutil.copy2() 複製圖片。第 563 行設定 assets_dir = target_dir / self._config.assets_dir_name。response.md 遷移後目錄結構範例（第 67-82 行）展示 assets/ 子目錄結構。"
+        },
+        {
+          "text": "腳本包含 URL 解碼（urllib.parse.unquote 或等效方式）",
+          "passed": true,
+          "evidence": "程式碼第 28 行導入 'from urllib.parse import unquote'。normalize_filename 函數（第 205-215 行）第 210 行使用 'name = unquote(name)'。_fix_image_links 方法（第 360-405 行）第 374 行和 392 行分別在 Markdown 圖片連結和 HTML img 標籤中使用 unquote()。response.md 第 40 行提及 'Markdown 轉換' 功能包含此特性。"
+        },
+        {
+          "text": "腳本可以直接執行（有 main 函數或等效入口）",
+          "passed": true,
+          "evidence": "程式碼第 704-768 行定義 main() 函數，包含完整 argparse 命令列介面。第 771-772 行 'if __name__ == \"__main__\": main()' 標準 Python 主程式入口。response.md 第 50-62 行提供使用方式範例：'python notion_to_obsidian.py ./notion-export ./obsidian-vault'，以及 --dry-run、--config、-v 等選項。"
+        }
+      ],
+      "notes": []
+    },
+    {
+      "eval_id": 3,
+      "configuration": "without_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 1.0,
+        "passed": 4,
+        "failed": 0,
+        "total": 4,
+        "time_seconds": 0.0,
+        "tokens": 0,
+        "tool_calls": 0,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "提供找出未轉換連結的方法（grep pattern 或 Python 腳本）",
+          "passed": true,
+          "evidence": "響應提供了多個方法：\n1. 方法 1 - grep pattern：`grep -rn \"\\]\\([^)]*[a-f0-9]\\{32\\}[^)]*\\.md\\)\" 客服系統文檔/`\n2. 方法 2 - 完整 Python 腳本，掃描源目錄中所有 UUID 並與 FILE_MAPPING 做差集\n3. 方法 3 - 在腳本中加入自動偵測 logging"
+        },
+        {
+          "text": "說明如何從 Markdown 連結路徑中提取 UUID（從路徑末尾的 32 字元 hex）",
+          "passed": true,
+          "evidence": "響應在未轉換連結表格中明確顯示了 3 個欄位的映射過程：\n- 原始連結（URL 編碼）→ 解碼後路徑 → 遺漏的 UUID\n- 具體例示：`12245a364e4b8058b5d0c09a1c98f1d2` 和 `31e45a364e4b809f9e0cd375f558f8b0`\n- Python 腳本中使用 `UUID_PATTERN = re.compile(r\"[a-f0-9]{32}\")` 和 `md_file.stem` 提取"
+        },
+        {
+          "text": "說明如何將遺漏的 UUID 加入 FILE_MAPPING",
+          "passed": true,
+          "evidence": "方案 B 明確步驟：\n- 步驟 1：確認源文件存在路徑\n- 步驟 2：在 FILE_MAPPING 中補上映射（具體示例）：`\"12245a364e4b8058b5d0c09a1c98f1d2\": \"05_其他/待開發項目.md\"`\n- 步驟 3：在 SOURCE_FILES 中補上對應的源文件路徑\n- 步驟 4：重新執行遷移腳本"
+        },
+        {
+          "text": "提供可執行的命令或程式碼片段（不只是文字描述）",
+          "passed": true,
+          "evidence": "響應提供了多個完整可執行的程式碼片段：\n1. grep 命令：`grep -rn \"\\]\\([^)]*[a-f0-9]\\{32\\}[^)]*\\.md\\)\" 客服系統文檔/`\n2. 完整 Python 腳本（方法 2，行 95-118）包含導入、正則表達式、路徑遍歷、差集計算、輸出\n3. Python logging 代碼片段（方法 3）\n4. FILE_MAPPING 補充範例（行 58-64）\n5. SOURCE_FILES 補充範例（行 68-73）"
+        }
+      ],
+      "notes": []
+    }
+  ],
+  "run_summary": {
+    "with_skill": {
+      "pass_rate": {
+        "mean": 1.0,
+        "stddev": 0.0,
+        "min": 1.0,
+        "max": 1.0
+      },
+      "time_seconds": {
+        "mean": 0.0,
+        "stddev": 0.0,
+        "min": 0.0,
+        "max": 0.0
+      },
+      "tokens": {
+        "mean": 1460.0,
+        "stddev": 2528.7942,
+        "min": 0,
+        "max": 4380
+      }
+    },
+    "without_skill": {
+      "pass_rate": {
+        "mean": 1.0,
+        "stddev": 0.0,
+        "min": 1.0,
+        "max": 1.0
+      },
+      "time_seconds": {
+        "mean": 0.0,
+        "stddev": 0.0,
+        "min": 0.0,
+        "max": 0.0
+      },
+      "tokens": {
+        "mean": 0.0,
+        "stddev": 0.0,
+        "min": 0,
+        "max": 0
+      }
+    },
+    "delta": {
+      "pass_rate": "+0.00",
+      "time_seconds": "+0.0",
+      "tokens": "+1460"
+    }
+  },
+  "notes": []
+}
