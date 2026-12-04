@@ -34,6 +34,7 @@ node scripts/link.mjs
 ## 文件
 
 - [Skills 索引](docs/skills.md)：各個 skill 的用途與觸發時機。
+- [品質檢查](docs/quality.md)：在本機執行 `node scripts/check.mjs`，或在 GitHub Actions 查看結果。
 - [外部資源清單](docs/resources.md)：其他 skills、AI 工作流程工具與 OpenCode 插件。
 - [破壞性路徑操作防護](docs/protect-destructive-paths.md)：防護 hook 的行為與設定方式。
 - [oh-my-opencode 子代理參考](docs/oh-my-opencode-agents.md)（[HTML 版](docs/oh-my-opencode-agents.html)）。

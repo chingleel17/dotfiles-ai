@@ -34,6 +34,7 @@ Choose a platform when prompted. The script creates links from the tool's config
 ## Documentation
 
 - [Skills index](docs/skills.md): what each skill does and when to use it.
+- [Quality checks](docs/quality.md): run `node scripts/check.mjs` locally or see the results in GitHub Actions.
 - [External resources](docs/resources.md): other skills, AI workflow tools, and OpenCode plugins.
 - [Destructive path protection](docs/protect-destructive-paths.md): how the safety hook works and how to configure it.
 - [oh-my-opencode subagent reference](docs/oh-my-opencode-agents.md) ([HTML version](docs/oh-my-opencode-agents.html)).
