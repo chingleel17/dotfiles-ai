@@ -56,16 +56,16 @@
   },
   "hooks": {
     "SessionStart": [
-      { "hooks": [{ "type": "command", "command": "node \"$HOME/.claude/hooks/herdr-claude-mode.mjs\"", "timeout": 5 }] }
+      { "hooks": [{ "type": "command", "command": "node \"$HOME/.claude/hooks/herdr-claude-mode.mjs\"", "async": true }] }
     ],
     "UserPromptSubmit": [
-      { "hooks": [{ "type": "command", "command": "node \"$HOME/.claude/hooks/herdr-claude-mode.mjs\"", "timeout": 5 }] }
+      { "hooks": [{ "type": "command", "command": "node \"$HOME/.claude/hooks/herdr-claude-mode.mjs\"", "async": true }] }
     ],
     "Stop": [
-      { "hooks": [{ "type": "command", "command": "node \"$HOME/.claude/hooks/herdr-claude-mode.mjs\"", "timeout": 5 }] }
+      { "hooks": [{ "type": "command", "command": "node \"$HOME/.claude/hooks/herdr-claude-mode.mjs\"", "async": true }] }
     ],
     "SessionEnd": [
-      { "hooks": [{ "type": "command", "command": "node \"$HOME/.claude/hooks/herdr-claude-mode.mjs\"", "timeout": 5 }] }
+      { "hooks": [{ "type": "command", "command": "node \"$HOME/.claude/hooks/herdr-claude-mode.mjs\"", "async": true }] }
     ],
     "PreToolUse": [
       {
@@ -74,7 +74,7 @@
           {
             "type": "command",
             "command": "node \"$HOME/.claude/hooks/protect-dotenv.mjs\"",
-            "timeout": 5,
+            "timeout": 30,
             "onFailure": "block"
           }
         ]
@@ -85,7 +85,7 @@
           {
             "type": "command",
             "command": "node \"$HOME/.claude/hooks/block-herdr-server-stop.mjs\"",
-            "timeout": 5
+            "timeout": 30
           }
         ]
       },
@@ -95,7 +95,7 @@
           {
             "type": "command",
             "command": "node \"$(git rev-parse --show-toplevel)/agents/hooks/protect-destructive-paths.js\"",
-            "timeout": 5,
+            "timeout": 30,
             "statusMessage": "Checking destructive delete commands..."
           }
         ]
@@ -106,7 +106,7 @@
           {
             "type": "command",
             "command": "node \"C:\\Users\\User\\.claude\\hooks\\block-test-commands.mjs\"",
-            "timeout": 5
+            "timeout": 30
           }
         ]
       }

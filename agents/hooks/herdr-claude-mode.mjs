@@ -11,7 +11,7 @@ function reportMode(terminal, event) {
   const { hook_event_name: name, session_id: session, permission_mode: mode } = event;
   if (!EVENTS.has(name) || typeof session !== "string" || !SESSION_ID.test(session) || event.agent_id) return;
 
-  const options = { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], timeout: 1500, windowsHide: true };
+  const options = { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], timeout: 8000, windowsHide: true };
   const write = (value) => execFileSync("hc", ["label", terminal, `${MODE_LABEL}=${value}`], options);
   const reportedMode = typeof mode === "string" && MODE.test(mode) ? mode : "";
 
