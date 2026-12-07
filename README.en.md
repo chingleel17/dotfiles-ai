@@ -8,7 +8,7 @@
   <img src="https://img.shields.io/badge/stack-Node.js-f97316?style=for-the-badge" alt="Stack: Node.js">
 </p>
 
-I keep my agents, skills, and commands in one place so I don't have to maintain separate copies for Claude Code, OpenCode, Copilot CLI, and Codex. Browse the [skills index](docs/skills.md) for examples and pick the parts that fit your workflow.
+This repository maintains a shared set of agents, skills, and commands for Claude Code, OpenCode, Copilot CLI, and Codex. See the [skills index](docs/skills.md) for what each skill does and when it applies.
 
 ## Quick start
 

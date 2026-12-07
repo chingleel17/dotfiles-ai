@@ -47,6 +47,8 @@
 
 安裝流程、`link.bat` 各平台連結對應、設定檔位置。異動 `scripts/link.bat` 的連結行為時必須同步更新。
 
+Herdr App mod 的用途、安裝與操作方式寫在 `terminal/herdr/app/mods/<名稱>/` 各自的 `README.md` 與 `README.en.md`；`docs/setup.md` 保留共用安裝流程與連結。
+
 ---
 
 ## 目錄用途

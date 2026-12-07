@@ -8,7 +8,7 @@
   <img src="https://img.shields.io/badge/stack-Node.js-f97316?style=for-the-badge" alt="技術棧：Node.js">
 </p>
 
-我把常用的 agents、skills 和指令集中在同一份目錄，切換 Claude Code、OpenCode、Copilot CLI 或 Codex 時，就不用各自維護一份。你可以先從 [Skills 索引](docs/skills.md) 找有用的範例，再挑適合自己工作流程的部分使用。
+此儲存庫集中維護 Claude Code、OpenCode、Copilot CLI 與 Codex 共用的 agents、skills 與指令。各項 skill 的用途與觸發時機請見 [Skills 索引](docs/skills.md)。
 
 ## 快速開始
 

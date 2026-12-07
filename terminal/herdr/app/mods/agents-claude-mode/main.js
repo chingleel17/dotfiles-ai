@@ -363,9 +363,10 @@ export default class Agents extends View {
       // Without a space header above (priority, pinned) the row names its space.
       const full = byPriority || isPinned;
       const name = full ? a.space_name || label(a) : more ?? (/^\d+$/.test(label(a)) ? a.program?.name || label(a) : label(a));
-      const modeColor = claudeModeColor(t, terminalByAddress.get(a.address), a.app);
+      // Only color the repo name; in grouped rows the main text is the session title.
+      const modeColor = full && a.space_name ? claudeModeColor(t, terminalByAddress.get(a.address), a.app) : undefined;
       const hasDetail = full && Boolean(more);
-      const nameColor = (!hasDetail ? modeColor : undefined) ?? (idle ? t.muted : t.foreground);
+      const nameColor = modeColor ?? (idle ? t.muted : t.foreground);
       return h_flex()
         .id(`ag-${a.address}`)
         .px(8)
@@ -395,7 +396,7 @@ export default class Agents extends View {
             .child(name))
           // Session 先分配 45%；Repo 較短時，Session 再填滿剩餘空間。
           .when(hasDetail, el => el.child(div().flex_basis("45%").flex_shrink(0).flex_grow(1)
-            .min_w(0).truncate().text_color(modeColor ?? t.dim).child(`\u00b7 ${more}`))))
+            .min_w(0).truncate().text_color(t.dim).child(`\u00b7 ${more}`))))
         .when(Boolean(machine), el => el.child(div().text_size(10).text_color(t.dim).child(machine)))
         .when(subs.length > 0, el => el.child(fold(a, subs)))
         .when(this.hovered === a.address, el => el.child(pin))

@@ -105,17 +105,11 @@ OpenCode 可用 `node scripts/link.mjs --platform opencode` 建立連結，再�
 
 Herdr 可用 `node scripts/link.mjs --platform herdr,herdr-app` 建立連結（非 Windows 只指定 `herdr-app`）。首次套用前，若目標已有一般檔案，請先備份並移開；腳本會跳過現有檔案。更新時請直接編輯 repo 內的來源檔。
 
-Herdr App 的終端窗格中，按 `Ctrl+B` 後按方向鍵可分割窗格，按 `Esc` 可取消。App 會攔截這個 `Ctrl+B`，原有的 `Ctrl+Shift+O`（右）與 `Ctrl+Shift+E`（下）仍可使用。
+各個 Herdr App mod 的安裝方式、版面設定與使用細節請見各自的 README：
 
-在 Herdr App 目前使用的 `layouts/<名稱>.json` 中，可將 Spaces 區塊的 `content.mod` 從 `spaces` 改成 `spaces-compact`，讓 Git 分支顯示在 Space 名稱下方。主 checkout 與 worktree 都開成 Space 時，worktree 會縮排在主 checkout 下。
-
-要在 Agents 列表用名稱顏色辨識 Claude Code 權限模式：
-
-1. 執行 `node scripts/link.mjs --platform claude,herdr-app`。
-2. 把 [`settings/claude/settings.json`](../settings/claude/settings.json) 中呼叫 `herdr-claude-mode.mjs` 的四個 hook 項目合併到 `~/.claude/settings.json` 的對應事件，保留原有 hooks。
-3. 在使用中的 `layouts/<名稱>.json`，把 Agents 區塊的 `content.mod` 從 `agents` 改成 `agents-claude-mode`；下次在 Herdr 終端啟動或恢復 Claude Code 時即可回報模式。
-
-自動使用佈景主題的黃色、接受編輯使用紫色、手動使用灰色。只按 `Shift+Tab` 不會立刻回報；送出訊息或完成回覆時會更新。未回報、其他模式與非 Claude Code 列維持原色；收合側欄後沒有名稱文字可上色。
+- [Split Direction](../terminal/herdr/app/mods/split-direction/README.md)：用 `Ctrl+B` 加方向鍵分割窗格。
+- [Spaces Compact](../terminal/herdr/app/mods/spaces-compact/README.md)：在 Spaces 側欄顯示 Git 分支與 worktree 分組。
+- [Agents Claude Mode](../terminal/herdr/app/mods/agents-claude-mode/README.md)：用名稱顏色辨識 Claude Code 權限模式。
 
 小螢幕可在相同版面設定 `work-body.padding: 4`（卡片外緣）、主終端區塊的 `content.pane.gap: 4`（卡片彼此間距），以及根節點的 `terminal_padding: [7, 8]`（終端文字的垂直、水平留白）。
 
