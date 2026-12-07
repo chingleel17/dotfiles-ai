@@ -47,7 +47,7 @@
 
 安裝流程、`link.bat` 各平台連結對應、設定檔位置。異動 `scripts/link.bat` 的連結行為時必須同步更新。
 
-Herdr App mod 的用途、安裝與操作方式寫在 `terminal/herdr/app/mods/<名稱>/` 各自的 `README.md` 與 `README.en.md`；`docs/setup.md` 保留共用安裝流程與連結。
+Herdr App mod 的用途、安裝與操作方式寫在 `herdr-app/mods/<名稱>/` 各自的 `README.md` 與 `README.en.md`；`docs/setup.md` 保留共用安裝流程與連結。
 
 ---
 
@@ -57,6 +57,7 @@ Herdr App mod 的用途、安裝與操作方式寫在 `terminal/herdr/app/mods/<
 | --- | --- |
 | `agents/` | 會被 `link.bat` 連結到各 AI 平台的核心資產 |
 | `settings/` | 各平台設定檔，手動套用，不經 link.bat |
+| `herdr-app/` | Herdr App 的 mods、快捷鍵與各 mod 的使用說明 |
 | `terminal/` | 終端機環境設定參考副本，實際生效路徑在本機他處 |
 | `agents/archive/` | 舊版 Copilot CLI 時期留存，不再維護，未連結任何平台 |
 | `docs/` | 說明文件 |

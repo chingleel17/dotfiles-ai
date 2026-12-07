@@ -6,8 +6,8 @@
 
 ## Install and use
 
-1. Run `node scripts/link.mjs --platform claude,herdr-app`. See the [setup guide](../../../../../docs/setup.md) for Windows link permissions.
-2. Merge the four hook entries that call `herdr-claude-mode.mjs` from the [Claude Code configuration example](../../../../../settings/claude/settings.json) into the corresponding events in `~/.claude/settings.json`. Keep your existing hooks.
+1. Run `node scripts/link.mjs --platform claude,herdr-app`. See the [setup guide](../../../docs/setup.md) for Windows link permissions.
+2. Merge the four hook entries that call `herdr-claude-mode.mjs` from the [Claude Code configuration example](../../../settings/claude/settings.json) into the corresponding events in `~/.claude/settings.json`. Keep your existing hooks.
 3. In the active `layouts/<name>.json`, change `content.mod` on the Agents block from `agents` to `agents-claude-mode`. Clone a built-in layout before editing it.
 
 ## Colors and when they update

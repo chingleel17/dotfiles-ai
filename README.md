@@ -26,7 +26,8 @@ node scripts/link.mjs
 | --- | --- |
 | `agents/` | 共用的 agents、skills、指令、工作規範與 hooks；也保留停用和封存的內容供參考 |
 | `settings/` | 手動套用的 AI 工具和平台設定範例 |
-| `terminal/` | Oh My Posh 主題和 herdr 設定範例 |
+| [`herdr-app/`](herdr-app/) | Herdr App 的 mods、快捷鍵與各 mod 的使用說明 |
+| `terminal/` | Oh My Posh 主題和 Herdr TUI 設定範例 |
 | `scripts/` | 建立符號連結與清理失效連結的腳本 |
 | `docs/` | 安裝說明、Skills 索引及外部資源 |
 | `skills-lock.json` | 外部 skills 的來源、路徑和內容雜湊 |

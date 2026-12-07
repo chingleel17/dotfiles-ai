@@ -26,7 +26,8 @@ Choose a platform when prompted. The script creates links from the tool's config
 | --- | --- |
 | `agents/` | Shared agents, skills, commands, instructions, and hooks, plus disabled and archived material for reference |
 | `settings/` | Example settings to apply manually to AI tools and platforms |
-| `terminal/` | Oh My Posh themes and herdr configuration examples |
+| [`herdr-app/`](herdr-app/) | Herdr App mods, shortcuts, and per-mod documentation |
+| `terminal/` | Oh My Posh themes and Herdr TUI configuration examples |
 | `scripts/` | Scripts for creating symbolic links and cleaning up broken links |
 | `docs/` | Setup guide, skills index, and external resources |
 | `skills-lock.json` | Sources, paths, and content hashes for external skills |

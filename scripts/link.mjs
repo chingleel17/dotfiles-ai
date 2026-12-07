@@ -13,6 +13,7 @@ const IS_WIN = process.platform === 'win32';
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SRC = path.join(REPO_ROOT, 'agents');
 const HERDR_SRC = path.join(REPO_ROOT, 'terminal', 'herdr');
+const HERDR_APP_SRC = path.join(REPO_ROOT, 'herdr-app');
 const COLOR = process.stdout.isTTY && !process.env.NO_COLOR;
 
 const paint = (code, s) => (COLOR ? `\x1b[${code}m${s}\x1b[0m` : s);
@@ -139,23 +140,23 @@ const PLATFORMS = [
       path.join(process.env.XDG_CONFIG_HOME || path.join(HOME, '.config'), 'herdr-app'),
     fixed: (root) => [
       {
-        src: path.join(HERDR_SRC, 'app', 'keys.json'),
+        src: path.join(HERDR_APP_SRC, 'keys.json'),
         dst: path.join(root, 'keys.json'),
         type: 'file',
         allowHardLink: false,
       },
       {
-        src: path.join(HERDR_SRC, 'app', 'mods', 'split-direction'),
+        src: path.join(HERDR_APP_SRC, 'mods', 'split-direction'),
         dst: path.join(root, 'mods', 'split-direction'),
         type: 'dir',
       },
       {
-        src: path.join(HERDR_SRC, 'app', 'mods', 'spaces-compact'),
+        src: path.join(HERDR_APP_SRC, 'mods', 'spaces-compact'),
         dst: path.join(root, 'mods', 'spaces-compact'),
         type: 'dir',
       },
       {
-        src: path.join(HERDR_SRC, 'app', 'mods', 'agents-claude-mode'),
+        src: path.join(HERDR_APP_SRC, 'mods', 'agents-claude-mode'),
         dst: path.join(root, 'mods', 'agents-claude-mode'),
         type: 'dir',
       },

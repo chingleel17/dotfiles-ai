@@ -68,7 +68,7 @@ node scripts/link.mjs --clean --yes       # 列出並直接移除
 
 ## 各平台連結內容
 
-Agent 共用資產位於 `agents/`，Herdr 設定位於 `terminal/herdr/`。
+Agent 共用資產位於 `agents/`。Herdr TUI 設定位於 `terminal/herdr/`，Herdr App 的 mods 和快捷鍵位於 `herdr-app/`。
 
 | 平台 | 連結項目 |
 | --- | --- |
@@ -105,11 +105,13 @@ OpenCode 可用 `node scripts/link.mjs --platform opencode` 建立連結，再�
 
 Herdr 可用 `node scripts/link.mjs --platform herdr,herdr-app` 建立連結（非 Windows 只指定 `herdr-app`）。首次套用前，若目標已有一般檔案，請先備份並移開；腳本會跳過現有檔案。更新時請直接編輯 repo 內的來源檔。
 
+如果舊版 Herdr App 設定是透過本 repo 連結的，搬移後先執行 `node scripts/link.mjs --clean --dry-run` 確認失效連結，再用 `node scripts/link.mjs --clean` 選擇是否清除清單中的失效連結。最後執行 `node scripts/link.mjs --platform herdr-app` 重建連結。
+
 各個 Herdr App mod 的安裝方式、版面設定與使用細節請見各自的 README：
 
-- [Split Direction](../terminal/herdr/app/mods/split-direction/README.md)：用 `Ctrl+B` 加方向鍵分割窗格。
-- [Spaces Compact](../terminal/herdr/app/mods/spaces-compact/README.md)：在 Spaces 側欄顯示 Git 分支與 worktree 分組。
-- [Agents Claude Mode](../terminal/herdr/app/mods/agents-claude-mode/README.md)：用名稱顏色辨識 Claude Code 權限模式。
+- [Split Direction](../herdr-app/mods/split-direction/README.md)：用 `Ctrl+B` 加方向鍵分割窗格。
+- [Spaces Compact](../herdr-app/mods/spaces-compact/README.md)：在 Spaces 側欄顯示 Git 分支與 worktree 分組。
+- [Agents Claude Mode](../herdr-app/mods/agents-claude-mode/README.md)：用名稱顏色辨識 Claude Code 權限模式。
 
 小螢幕可在相同版面設定 `work-body.padding: 4`（卡片外緣）、主終端區塊的 `content.pane.gap: 4`（卡片彼此間距），以及根節點的 `terminal_padding: [7, 8]`（終端文字的垂直、水平留白）。
 
@@ -121,7 +123,8 @@ Herdr 可用 `node scripts/link.mjs --platform herdr,herdr-app` 建立連結（�
 | `settings/opencode/` | OpenCode 設定備份（含 `opencode_v1.json`、`tui_v1.json`）與 `plugin/` 下的 V2 本機插件 |
 | `settings/.github/` | GitHub Copilot 工具集設定 |
 | `terminal/posh/` | Oh My Posh 主題（`dracula.omp.json`） |
-| `terminal/herdr/` | Herdr TUI 的設定與分割腳本，以及 `app/` 下的 Herdr App 快捷鍵和分割 mod |
+| `terminal/herdr/` | Herdr TUI 的設定與分割腳本 |
+| `herdr-app/` | Herdr App 快捷鍵、mods 與各 mod 的使用說明 |
 
 `settings/` 底下的 `*.lnk` 為指向本機實際設定檔的 Windows 捷徑，已列入 `.gitignore` 不進版控，僅供本機快速開啟使用。
 
