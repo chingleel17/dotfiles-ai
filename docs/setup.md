@@ -77,7 +77,7 @@ Agent 共用資產位於 `agents/`。Herdr TUI 設定位於 `terminal/herdr/`，
 | Claude Code | `instructions/AGENTS.md` → `CLAUDE.md`（檔案連結）、`agents`、`commands`、各別 skills、`hooks/herdr-claude-mode.mjs`、`hooks/block-herdr-server-stop.mjs`、`hooks/protect-dotenv.mjs` |
 | Codex | 各別 skills；全域指示需手動編輯 `~/.codex/AGENTS.md` |
 | Herdr TUI（`herdr`） | `config.toml`、`split-and-swap.ps1`；若有設定 `HERDR_CONFIG_PATH`，將 `config.toml` 連到該路徑 |
-| Herdr App（`herdr-app`） | `keys.json`、`mods/split-direction/`、`mods/spaces-compact/`、`mods/agents-claude-mode/`；App 設定目錄依序採用 `HERDR_APP_HOME`、`$XDG_CONFIG_HOME/herdr-app`、`~/.config/herdr-app` |
+| Herdr App（`herdr-app`） | `keys.json` 與[本 repo 收錄的 mods](../herdr-app/README.md#本-repo-收錄的-mods)；App 設定目錄依序採用 `HERDR_APP_HOME`、`$XDG_CONFIG_HOME/herdr-app`、`~/.config/herdr-app` |
 
 Skills 採逐一連結（每個 skill 一條 symlink）而非整個目錄連結，方便個別啟用或停用。
 
@@ -107,11 +107,7 @@ Herdr 可用 `node scripts/link.mjs --platform herdr,herdr-app` 建立連結（�
 
 如果舊版 Herdr App 設定是透過本 repo 連結的，搬移後先執行 `node scripts/link.mjs --clean --dry-run` 確認失效連結，再用 `node scripts/link.mjs --clean` 選擇是否清除清單中的失效連結。最後執行 `node scripts/link.mjs --platform herdr-app` 重建連結。
 
-各個 Herdr App mod 的安裝方式、版面設定與使用細節請見各自的 README：
-
-- [Split Direction](../herdr-app/mods/split-direction/README.md)：用 `Ctrl+B` 加方向鍵分割窗格。
-- [Spaces Compact](../herdr-app/mods/spaces-compact/README.md)：在 Spaces 側欄顯示 Git 分支與 worktree 分組。
-- [Agents Claude Mode](../herdr-app/mods/agents-claude-mode/README.md)：用名稱顏色辨識 Claude Code 權限模式。
+各個 mod 的版面設定、額外安裝步驟與使用細節請見 [Herdr App mods 索引](../herdr-app/README.md)。
 
 小螢幕可在相同版面設定 `work-body.padding: 4`（卡片外緣）、主終端區塊的 `content.pane.gap: 4`（卡片彼此間距），以及根節點的 `terminal_padding: [7, 8]`（終端文字的垂直、水平留白）。
 

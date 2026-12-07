@@ -160,6 +160,11 @@ const PLATFORMS = [
         dst: path.join(root, 'mods', 'agents-claude-mode'),
         type: 'dir',
       },
+      {
+        src: path.join(HERDR_APP_SRC, 'mods', 'agent-resume'),
+        dst: path.join(root, 'mods', 'agent-resume'),
+        type: 'dir',
+      },
     ],
     skillRoots: [],
   },
