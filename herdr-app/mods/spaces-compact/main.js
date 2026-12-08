@@ -63,6 +63,18 @@ function statusDot(t, status) {
   }
 }
 
+function styleSpaceRow(el, w, t) {
+  const statusBg = {
+    blocked: `${t.ansi1 ?? t.blocked}40`,
+    error: `${t.ansi1 ?? t.blocked}40`,
+    done: `${t.ansi4 ?? t.done}2b`,
+  }[w.status];
+  if (statusBg) {
+    return el.bg(statusBg).when(w.active, row => row.border_1().border_color(t.accent));
+  }
+  return w.active ? el.bg(t.selected) : el.hover(s => s.bg(t.hover));
+}
+
 export default class Spaces extends View {
   init(_props, cx) {
     this.git = {}; // where() -> { name, branch, ahead, behind, repo, linked }, null: not a repo
@@ -430,9 +442,10 @@ export default class Spaces extends View {
       .gap(5)
       .items_center()
       .text_size(11.5)
+      .line_height("120%")
       .text_color(branch === "main" || branch === "master" ? t.ansi4 : t.ansi5)
       .child(div().min_w(0).truncate()
-        .when(selected, el => el.px(4).rounded(3).bg(t.accent).text_color(t.canvas).font_bold())
+        .when(selected, el => el.px(2).rounded(3).bg(t.accent).text_color(t.canvas).font_bold())
         .child(label))
       .when(git?.ahead > 0, (el) => el.child(div().flex_none().text_color(t.ansi2).child(`\u2191${git.ahead}`)))
       .when(git?.behind > 0, (el) => el.child(div().flex_none().text_color(t.ansi1).child(`\u2193${git.behind}`)));
@@ -441,7 +454,7 @@ export default class Spaces extends View {
   row({ w, i, g, branch, tree }, t) {
     const on = w.active;
     const fromIndex = this.pressed === null ? -1 : spaces().findIndex(s => s.id === this.pressed);
-    return v_flex()
+    const row = v_flex()
       .relative()
       .id(`space-${w.id}`)
       .pl(tree ? 18 : 6)
@@ -449,9 +462,8 @@ export default class Spaces extends View {
       .h(branch ? 36 : 25)
       .flex_none()
       .justify_center()
-      .rounded(5)
-      .when(on, (el) => el.bg(t.selected))
-      .when(!on, (el) => el.hover((s) => s.bg(t.hover)))
+      .rounded(5);
+    return styleSpaceRow(row, w, t)
       .when(this.pressed === w.id && this.over !== w.id, (el) => el.opacity(0.5))
       .when(this.pressed !== null && this.over === w.id && this.pressed !== w.id, (el) => el.child(
         div().absolute().left(0).right(0).h(2).bg(t.accent)
@@ -486,27 +498,28 @@ export default class Spaces extends View {
         h_flex()
           .gap(7)
           .items_center()
-          .child(h_flex().w(12).flex_none().items_center().justify_center().child(statusDot(t, w.status)))
           .when(Boolean(tree), el => el.child(svg("mods/workspace-chrome/branch.svg").size(13).flex_none().text_color(t.dim)))
           .child(v_flex().min_w(0).flex_1()
-            .child(div().min_w(0).truncate().text_color(t.foreground).when(on, el => el.font_bold()).child(w.name))
-            .when(Boolean(branch), el => el.child(this.gitLine(branch, g, tree, on, t)))),
+            .child(div().min_w(0).truncate().text_color(t.foreground)
+              .when(Boolean(branch), el => el.line_height("135%"))
+              .when(on, el => el.font_bold()).child(w.name))
+            .when(Boolean(branch), el => el.child(this.gitLine(branch, g, tree, on, t))))
+          .child(h_flex().w(12).flex_none().items_center().justify_center().child(statusDot(t, w.status))),
       );
   }
 
   compact({ w, i }, t) {
-    return railCell(h_flex()
+    const row = h_flex()
       .id(`space-${w.id}`)
       .relative()
       .w(RAIL_CELL)
       .h(26)
       .rounded(6)
       .justify_center()
-      .items_center()
-      .when(w.active, (el) => el.bg(t.selected))
-      .when(!w.active, (el) => el.hover((s) => s.bg(t.hover)))
+      .items_center();
+    return railCell(styleSpaceRow(row, w, t)
       .on_click(() => run("space.select", { id: w.id }))
-      .child(h_flex().absolute().left(1).w(8).items_center().justify_center().child(statusDot(t, w.status)))
+      .child(h_flex().absolute().right(1).w(8).items_center().justify_center().child(statusDot(t, w.status)))
       .child(div().text_color(w.active ? t.foreground : t.muted).child(String(i + 1))));
   }
 

@@ -15,9 +15,12 @@ export default Plugin.define({
         '../../../agents/hooks/block-test-commands.mjs',
         pathToFileURL(realpathSync(fileURLToPath(import.meta.url))),
       );
-    const { findBlockedTestCommand } = await import(hookUrl.href);
+    const { findBlockedTestCommand, shouldSetTestingEnv } = await import(hookUrl.href);
 
-    await ctx.shell.hook('create.before', ({ command, env }) => {
+    await ctx.shell.hook('create.before', ({ command, cwd, env }) => {
+      if (shouldSetTestingEnv?.(command, cwd, { ...process.env, ...env })) {
+        env.APP_ENV = 'testing';
+      }
       const blockedLabel = findBlockedTestCommand(command, { environment: env });
       if (blockedLabel !== null) {
         throw new Error(

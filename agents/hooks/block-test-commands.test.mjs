@@ -1,11 +1,43 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import test from "node:test";
 
-import { findBlockedTestCommand } from "./block-test-commands.mjs";
+import { findBlockedTestCommand, shouldSetTestingEnv } from "./block-test-commands.mjs";
 
 const hostOptions = {
   environment: {},
 };
+
+test("Claude 與 OpenCode 共用隔離判斷；Claude 保留工具參數及權限", t => {
+  const cwd = mkdtempSync(join(tmpdir(), "artisan-hook-"));
+  t.after(() => rmSync(cwd, { recursive: true, force: true }));
+  writeFileSync(join(cwd, ".env"), "DB_DATABASE=app\n");
+  writeFileSync(join(cwd, ".env.testing"), "APP_ENV=testing\nDB_CONNECTION=pgsql\nDB_DATABASE=app_test\n");
+  const command = "php artisan test --filter 'One|Two'";
+  assert.equal(shouldSetTestingEnv(command, cwd, {}), true);
+  assert.equal(shouldSetTestingEnv(command, cwd, { DB_URL: "override" }), false);
+  assert.equal(shouldSetTestingEnv(command + "; php artisan migrate:fresh", cwd, {}), false);
+
+  const script = fileURLToPath(new URL("./block-test-commands.mjs", import.meta.url));
+  const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !/^(APP_ENV$|DB_|APP_CONFIG_CACHE$)/i.test(key)));
+  for (const tool_name of ["Bash", "PowerShell"]) {
+    const tool_input = { command, timeout: 60000 };
+    const result = spawnSync(process.execPath, [script], {
+      env, encoding: "utf8", input: JSON.stringify({ cwd, tool_name, tool_input }),
+    });
+    assert.equal(result.status, 0, result.stderr);
+    assert.deepEqual(JSON.parse(result.stdout).hookSpecificOutput, {
+      hookEventName: "PreToolUse",
+      updatedInput: { ...tool_input, command: `${command} --env=testing` },
+    });
+  }
+  writeFileSync(join(cwd, ".env"), "DB_DATABASE=app_test\n");
+  assert.equal(shouldSetTestingEnv(command, cwd, {}), false);
+});
 
 test("攔截未指定 testing 環境的主機測試", () => {
   assert.equal(

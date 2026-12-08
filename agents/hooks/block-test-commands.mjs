@@ -1,4 +1,6 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import * as util from "node:util";
 
 /**
  * 危險測試指令樣式。
@@ -21,6 +23,30 @@ const BLOCKED_COMMANDS = [
 ];
 
 const TESTING_ENV_PATTERN = /\bAPP_ENV\s*=\s*["']?testing\b/i;
+
+// 只處理單一本機測試指令。引號內的 | 是 filter 的一部分，不是 shell 管線。
+const DIRECT_TEST = /^php[ \t]+artisan[ \t]+test(?:[ \t]+--filter(?:=|[ \t]+)(?:'[\w:|.-]+'|"[\w:|.-]+"|[\w:.-]+))?$/;
+
+export function shouldSetTestingEnv(command, cwd, environment) {
+  if (typeof command !== "string" || !DIRECT_TEST.test(command.trim()) || !cwd) return false;
+  if (Object.keys(environment).some(key => /^(APP_ENV$|DB_|APP_CONFIG_CACHE$)/i.test(key))) return false;
+  if (existsSync(join(cwd, "bootstrap/cache/config.php"))) return false;
+
+  try {
+    const testing = util.parseEnv(readFileSync(join(cwd, ".env.testing"), "utf8"));
+    if (testing.APP_ENV !== "testing" || testing.DB_URL || testing.APP_CONFIG_CACHE) return false;
+    if (testing.DB_CONNECTION === "sqlite" && testing.DB_DATABASE === ":memory:") return true;
+
+    const local = util.parseEnv(readFileSync(join(cwd, ".env"), "utf8"));
+    const database = testing.DB_DATABASE ?? "";
+    return /^(pgsql|mysql|mariadb)$/.test(testing.DB_CONNECTION ?? "")
+      && /^\w+$/.test(database) && /(?:^|_)(?:test|testing)(?:_|$)/i.test(database)
+      && !!local.DB_DATABASE && !local.DB_URL
+      && database.toLowerCase() !== local.DB_DATABASE.toLowerCase();
+  } catch {
+    return false;
+  }
+}
 
 export function findBlockedTestCommand(
   command,
@@ -62,6 +88,17 @@ if (process.argv[1] && process.argv[1].endsWith("block-test-commands.mjs")) {
   const toolInput = payload?.tool_input ?? {};
   // Bash 與 PowerShell 工具都以 command 傳遞指令字串。
   const command = toolInput.command;
+  if (["Bash", "PowerShell"].includes(payload?.tool_name)
+      && shouldSetTestingEnv(command, payload.cwd, process.env)) {
+    // Claude 的 hook 是子程序；用 Artisan 的選項傳遞環境，不變更工具權限。
+    console.log(JSON.stringify({
+      hookSpecificOutput: {
+        hookEventName: "PreToolUse",
+        updatedInput: { ...toolInput, command: `${command.trim()} --env=testing` },
+      },
+    }));
+    process.exit(0);
+  }
   const blockedLabel = findBlockedTestCommand(command);
 
   if (blockedLabel !== null) {
