@@ -50,6 +50,13 @@ test("攔截未指定 testing 環境的主機測試", () => {
   );
 });
 
+test("讀取 PHPUnit 設定檔不觸發防護，但執行 runner 時仍會攔截", () => {
+  for (const command of ["Get-Content phpunit.xml", "cat ./phpunit.xml.dist"]) {
+    assert.equal(findBlockedTestCommand(command, hostOptions), null);
+  }
+  assert.equal(findBlockedTestCommand("vendor/bin/phpunit -c phpunit.xml", hostOptions), "phpunit / pest");
+});
+
 test("攔截 Docker 容器內的危險測試指令", () => {
   assert.equal(
     findBlockedTestCommand("docker exec app php artisan test", hostOptions),

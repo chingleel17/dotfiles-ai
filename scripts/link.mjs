@@ -36,6 +36,13 @@ const listSkills = () =>
     .filter((e) => e.isDirectory() && e.name !== '.shared')
     .map((e) => e.name);
 
+// 目錄內的檔案逐一連結，新增檔案不需修改本腳本；測試檔不連結
+const listFiles = (dir) =>
+  fs
+    .readdirSync(dir, { withFileTypes: true })
+    .filter((e) => e.isFile() && !/\.test\.[cm]?[jt]s$/.test(e.name))
+    .map((e) => e.name);
+
 const dirLink = (srcRel, dst) => ({ src: path.join(SRC, srcRel), dst, type: 'dir' });
 const skillLinks = (root) =>
   listSkills().map((n) => dirLink(path.join('skills', n), path.join(root, 'skills', n)));
@@ -50,17 +57,12 @@ const PLATFORMS = [
     fixed: (root) => [
       dirLink('agents', path.join(root, 'agents')),
       dirLink('commands', path.join(root, 'commands')),
-      ...['block-test-commands.ts', 'protect-destructive-paths.ts', 'block-herdr-server-stop.ts'].map((name) => ({
+      ...listFiles(path.join(REPO_ROOT, 'settings', 'opencode', 'plugin')).map((name) => ({
         src: path.join(REPO_ROOT, 'settings', 'opencode', 'plugin', name),
         dst: path.join(root, 'plugins', name),
         type: 'file',
         allowHardLink: false,
       })),
-      {
-        src: path.join(SRC, 'hooks', 'block-herdr-server-stop.mjs'),
-        dst: path.join(root, 'hooks', 'block-herdr-server-stop.mjs'),
-        type: 'file',
-      },
     ],
     skillRoots: [path.join(HOME, '.agents')],
   },
@@ -69,8 +71,13 @@ const PLATFORMS = [
     name: 'Copilot CLI',
     root: path.join(HOME, '.copilot'),
     fixed: (root) => [
+      // Copilot 只讀 instructions/ 內的 *.instructions.md，改連到官方的使用者層級檔案
+      {
+        src: path.join(SRC, 'instructions', 'AGENTS.md'),
+        dst: path.join(root, 'copilot-instructions.md'),
+        type: 'file',
+      },
       dirLink('agents', path.join(root, 'agents')),
-      dirLink('instructions', path.join(root, 'instructions')),
       dirLink('commits', path.join(root, 'commits')),
     ],
     skillRoots: [path.join(HOME, '.copilot')],
@@ -87,21 +94,11 @@ const PLATFORMS = [
       },
       dirLink('agents', path.join(root, 'agents')),
       dirLink('commands', path.join(root, 'commands')),
-      {
-        src: path.join(SRC, 'hooks', 'herdr-claude-mode.mjs'),
-        dst: path.join(root, 'hooks', 'herdr-claude-mode.mjs'),
+      ...listFiles(path.join(SRC, 'hooks')).map((name) => ({
+        src: path.join(SRC, 'hooks', name),
+        dst: path.join(root, 'hooks', name),
         type: 'file',
-      },
-      {
-        src: path.join(SRC, 'hooks', 'protect-dotenv.mjs'),
-        dst: path.join(root, 'hooks', 'protect-dotenv.mjs'),
-        type: 'file',
-      },
-      {
-        src: path.join(SRC, 'hooks', 'block-herdr-server-stop.mjs'),
-        dst: path.join(root, 'hooks', 'block-herdr-server-stop.mjs'),
-        type: 'file',
-      },
+      })),
     ],
     skillRoots: [path.join(HOME, '.claude')],
   },

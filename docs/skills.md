@@ -7,7 +7,7 @@
 | Skill | 用途 | 觸發時機 |
 | --- | --- | --- |
 | `agent-browser` | 瀏覽器自動化：網頁測試、表單填寫、截圖、資料擷取 | 需要操作網站、測試 Web 應用、從網頁擷取資訊時 |
-| `codereview` | 檢視 git 變更並提出審查意見，不修改檔案 | 要求審查 staged/unstaged 變更、分支、PR，或指定 commit 以來的變更 |
+| `codereview` | 檢視 git 變更並提出審查意見，不修改檔案；規範依「專案規則 > 全域預設標準（`references/global-standards.md`）> Smell baseline」判定 | 要求審查 staged/unstaged 變更、分支、PR，或指定 commit 以來的變更 |
 | `cscenter-notion-navigator` | 存取 cscenter（第三方遊戲客服系統）專案的 Notion 頁面 | 查詢或編輯該專案的規格、任務、技術文件、會議記錄 |
 | `find-skills` | 搜尋與安裝外部 Agent Skills | 詢問「有沒有可以做 X 的 skill」、想找或安裝新技能時 |
 | `frontend-design` | 產生高設計品質的前端介面，避免通用 AI 風格 | 要求建立網頁元件、landing page、儀表板或美化 Web UI |

@@ -94,7 +94,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"$(git rev-parse --show-toplevel)/agents/hooks/protect-destructive-paths.js\"",
+            "command": "node \"$HOME/.claude/hooks/protect-destructive-paths.js\"",
             "timeout": 30,
             "statusMessage": "Checking destructive delete commands..."
           }
@@ -105,7 +105,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"C:\\Users\\User\\.claude\\hooks\\block-test-commands.mjs\"",
+            "command": "node \"$HOME/.claude/hooks/block-test-commands.mjs\"",
             "timeout": 30
           }
         ]

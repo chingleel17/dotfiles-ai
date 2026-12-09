@@ -1,6 +1,6 @@
 ---
 name: herdr
-description: Control Herdr terminals, panes, tabs, spaces/workspaces, or coding agents. Covers both the current herdr-core (`hc`) + herdr-app desktop stack and the older `herdr` TUI multiplexer, and routes to the right one after detecting the environment. Use only when the user explicitly mentions Herdr, hc, or herdr-app, or asks to operate a Herdr-managed terminal, pane, space, or agent.
+description: Operate Herdr terminals, panes, spaces, or agents (herdr-core `hc` / herdr-app, or the legacy `herdr` TUI). Use only when the user mentions Herdr, hc, or herdr-app, or asks to operate a Herdr-managed terminal, pane, space, or agent.
 compatibility: Requires hc / herdr-app (herdr-core stack) or the herdr CLI (legacy TUI).
 ---
 

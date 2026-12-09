@@ -72,9 +72,9 @@ Agent 共用資產位於 `agents/`。Herdr TUI 設定位於 `terminal/herdr/`，
 
 | 平台 | 連結項目 |
 | --- | --- |
-| OpenCode | `agents`、`commands`、`hooks/block-herdr-server-stop.mjs`；skills 連到 `~/.agents/skills`（OpenCode 直接讀取該路徑）；`settings/opencode/plugin/` 的 V2 插件逐檔連到 `~/.config/opencode/plugins/`；instructions 不連結，由 `opencode.json` 指向 `~/.agents/instructions/AGENTS.md` |
-| Copilot CLI | `agents`、`instructions`、`commits`、各別 skills |
-| Claude Code | `instructions/AGENTS.md` → `CLAUDE.md`（檔案連結）、`agents`、`commands`、各別 skills、`hooks/herdr-claude-mode.mjs`、`hooks/block-herdr-server-stop.mjs`、`hooks/protect-dotenv.mjs` |
+| OpenCode | `agents`、`commands`；skills 連到 `~/.agents/skills`（OpenCode 直接讀取該路徑）；`settings/opencode/plugin/` 內的 V2 插件逐檔連到 `~/.config/opencode/plugins/`；instructions 不連結，由 `opencode.json` 指向 `~/.agents/instructions/AGENTS.md` |
+| Copilot CLI | `instructions/AGENTS.md` → `copilot-instructions.md`（檔案連結）、`agents`、`commits`、各別 skills |
+| Claude Code | `instructions/AGENTS.md` → `CLAUDE.md`（檔案連結）、`agents`、`commands`、各別 skills；`agents/hooks/` 內的 hook（排除 `*.test.*`）逐檔連到 `~/.claude/hooks/` |
 | Codex | 各別 skills；全域指示需手動編輯 `~/.codex/AGENTS.md` |
 | Herdr TUI（`herdr`） | `config.toml`、`split-and-swap.ps1`；若有設定 `HERDR_CONFIG_PATH`，將 `config.toml` 連到該路徑 |
 | Herdr App（`herdr-app`） | `keys.json` 與[本 repo 收錄的 mods](../herdr-app/README.md#本-repo-收錄的-mods)；App 設定目錄依序採用 `HERDR_APP_HOME`、`$XDG_CONFIG_HOME/herdr-app`、`~/.config/herdr-app` |
@@ -83,7 +83,7 @@ Skills 採逐一連結（每個 skill 一條 symlink）而非整個目錄連結�
 
 OpenCode 可用 `node scripts/link.mjs --platform opencode` 建立連結，再用 `opencode plugin list` 確認 `block-test-commands`、`protect-destructive-paths`、`block-herdr-server-stop` 已載入。若同名插件已是一般檔案，腳本會跳過；請先將舊檔備份到 `plugins/` 目錄之外。
 
-`block-test-commands` 優先使用 `~/.claude/hooks/block-test-commands.mjs`，該檔不存在時使用 repo 內的 `agents/hooks/block-test-commands.mjs`。
+OpenCode 的 `block-test-commands` 優先使用 repo 內的 `agents/hooks/block-test-commands.mjs`，該檔不存在時使用 `~/.claude/hooks/block-test-commands.mjs`。Claude Code 的 `block-test-commands` 與 `protect-destructive-paths` 透過 `~/.claude/hooks/` 的連結呼叫；若該處已有同名一般檔案，腳本會跳過，請先備份並移開舊檔再重新連結。
 
 要在 OpenCode 與 Claude Code 自動允許 Herdr/hc 指令，先執行 `node scripts/link.mjs --platform opencode,claude`。將 [`settings/opencode/opencode.json`](../settings/opencode/opencode.json) 的 `permissions` 規則合併到 OpenCode 全域設定；將 [`settings/claude/settings.json`](../settings/claude/settings.json) 的 Herdr/hc `permissions.allow` 規則與 `block-herdr-server-stop.mjs` 的 `PreToolUse` 項目合併到 Claude Code 全域設定。兩邊的 hook 會阻擋指令文字中出現的 `hc server stop/restart`、`herdr server stop` 與 `herdr session stop`。
 

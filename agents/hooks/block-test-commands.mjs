@@ -13,7 +13,7 @@ const BLOCKED_COMMANDS = [
     label: "php artisan test",
   },
   {
-    pattern: /(?:^|[\s;&|(/\\'"`])(?:phpunit|pest)(?:\.bat|\.phar)?\b/i,
+    pattern: /(?:^|[\s;&|(/\\'"`])(?:phpunit(?!\.xml\b)|pest)(?:\.bat|\.phar)?\b/i,
     label: "phpunit / pest",
   },
   {

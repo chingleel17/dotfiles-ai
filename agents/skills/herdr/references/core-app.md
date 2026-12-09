@@ -13,9 +13,28 @@
    hc run --bg --name v2-archive --cwd D:\path\to\repo opencode "/opsx-archive <change> 需要同步時直接同步，不必詢問。不要 commit、不要 push。完成或卡住時用 hc send $env:HC_TERMINAL_ID 回報。"
    ```
 
-   - 以互動模式啟動，不要用 `-p` 等一次性輸出模式，agent 才能被觀察、引導並接受後續工作。
+   - 以互動模式啟動，不要用 `-p` 等一次性輸出模式，agent 才能被觀察、引導並接受後續工作。例外見下方 OpenCode 的 `run`。
    - 除非有明確指派，不要讓子 agent 再啟動其他 agent。
    - Codex 必須加 `--no-daemon`。
+
+### OpenCode 啟動模式
+
+三種模式都連到同一個背景服務，skills、AGENTS.md、指令與 `plugins/` 防護插件都相同，token 用量也相同。差別在前端程序的記憶體，以及 herdr 能否看到狀態。
+
+| 模式 | 前端記憶體 | herdr 狀態、恢復 | 何時用 |
+| --- | --- | --- | --- |
+| `opencode`（完整版，預設） | 約 230～310 MB | 有 | 一般派工、需要觀察或中途引導 |
+| `opencode mini --prompt "..."` | 約 160～210 MB | 無 | 同時開 3 個以上互動 agent，或使用者要求省記憶體 |
+| `opencode run --archived "..."` | 結束即釋放 | 以程序結束判斷完成 | 範圍明確、不需中途引導的一次性工作（產報告、批次檢查） |
+
+mini 不會載入 `cli.json` 的介面插件，所以 `hc get` 的 `status` 一直是 null：herdr 不會顯示 working／idle／blocked、不會發出提醒，重開機後也不會自動恢復。用 mini 時必須照下面的做法補上：
+
+- 第一個任務一定要用 `--prompt` 帶入，不要等 agent 開好再 `send`。
+- prompt 要求每個階段完成、阻塞或失敗時都 `hc send $env:HC_TERMINAL_ID` 回報，並在全部做完後，把固定標記（例如 `DONE:<名稱>`）當作最後一行回覆輸出。prompt 裡不要寫出完整標記，改寫成「DONE、冒號、名稱連在一起」，否則 mini 顯示 prompt 時就會讓 `--output` 提早結束。
+- 不要用 `hc wait --children all` 等 mini：它把沒有回報過狀態的子 agent 當成工作中，永遠不會結束。改用 `hc wait <t> --output "DONE:<名稱>"`，或 `hc wait --children any` 等待回報訊息。
+- 每次 `reason: timeout` 時，用 `hc read <t> --lines 30` 確認畫面還在前進。如果畫面停在權限詢問、錯誤或輸入框，代表 agent 已停下但沒有回報，需要手動處理。
+
+`run` 跑完就結束，無法接收後續訊息。加 `--auto` 會自動核准所有沒有被明確拒絕的權限，只在使用者同意時才加。
 3. 檢查回應中的 `first_message.sent`。若為 false，先 `hc read <t>`；可能卡在信任對話框（`hc keys <t> down enter`），處理後再 `hc send`。
 4. 等待時用 hc，不要 sleep 或輪詢：
 

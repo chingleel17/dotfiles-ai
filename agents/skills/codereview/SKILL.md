@@ -43,9 +43,23 @@ range resolves to a non-empty diff.
 
 ### 2. Load the sources of truth
 
-Read repository instructions that govern the changed files, such as `AGENTS.md`,
-`CONTRIBUTING.md`, `README.md`, coding standards, formatter or linter config, and
+Read repository instructions that govern the changed files: `AGENTS.md`,
+`CLAUDE.md`, and `CLAUDE.local.md` at the root and in every directory between the
+root and a changed file; `.claude/rules/**` (a rule with `paths:` frontmatter
+applies only to matching files); `.github/copilot-instructions.md`;
+`CONTRIBUTING.md`; `README.md`; `.editorconfig`; formatter and linter config; and
 nearby tests.
+
+Standards come from three tiers. A higher tier always wins:
+
+1. **Project rules**: the files above, plus conventions the existing code follows
+   consistently.
+2. **Global standards**: [references/global-standards.md](references/global-standards.md),
+   the user's personal defaults. Apply an entry only when tier 1 says nothing on
+   that topic.
+3. **Smell baseline**: the heuristics below.
+
+When tiers conflict, follow the higher tier and do not report the lower one.
 
 Locate the originating requirement in this order:
 
@@ -62,12 +76,14 @@ and the report can cite the requirement source or state that none was available.
 
 ### 3. Scan, then inspect
 
-Run the bundled read-only scanner for quick candidate discovery:
+Run the bundled read-only scanner for quick candidate discovery. `<skill-dir>` is
+the directory containing this SKILL.md, not the repository under review; run the
+command from the repository root:
 
 ```bash
-python agents/skills/codereview/scripts/scan_diff.py --scope staged --format markdown
-python agents/skills/codereview/scripts/scan_diff.py --scope unstaged --format markdown
-python agents/skills/codereview/scripts/scan_diff.py --base main --target HEAD --format markdown
+python <skill-dir>/scripts/scan_diff.py --scope staged --format markdown
+python <skill-dir>/scripts/scan_diff.py --scope unstaged --format markdown
+python <skill-dir>/scripts/scan_diff.py --base main --target HEAD --format markdown
 ```
 
 Then inspect every changed hunk with enough surrounding code to understand call
@@ -77,9 +93,8 @@ lenses:
 - **Correctness:** regressions, wrong conditions, broken invariants, unsafe error
   handling, security or data integrity risks, concurrency issues, and boundary
   cases.
-- **Standards:** violations of documented repository rules plus the smell
-  baseline below. Repository rules override generic preferences; skip matters
-  already enforced mechanically by tooling.
+- **Standards:** violations of the three standards tiers from step 2. Skip
+  matters already enforced mechanically by tooling.
 - **Spec:** missing or partial requirements, incorrect implementations, and
   unrequested behavior or scope creep.
 
@@ -139,8 +154,8 @@ changed file and tight line location.
 
 **Standards findings** have no runtime trigger, so they instead require:
 
-1. Either the documented rule breached (source file plus the rule itself) or the
-   baseline smell named.
+1. The tier and the rule: a project rule (source file plus the rule itself), a
+   global standard (`global-standards` plus the entry), or a baseline smell.
 2. The offending hunk quoted.
 3. A concrete refactor direction.
 
@@ -153,9 +168,9 @@ behavior, so most have no trigger either. They require:
 3. A practical direction. A spec finding that is wrong at runtime rather than
    absent must also meet the correctness gate above.
 
-Label a baseline smell as a judgement call and cap it at P2, so a heuristic never
-outranks a P0 or P1 defect. A documented-rule breach may reach P1 when the
-repository treats it as blocking.
+Label a baseline smell as a judgement call and cap it and any global-standard
+breach at P2, so a personal default never outranks a P0 or P1 defect. A
+project-rule breach may reach P1 when the repository treats it as blocking.
 
 Suppress a candidate when it is only a personal preference, outside the selected
 diff, or contradicted by repository instructions. Suppress a correctness

@@ -1,10 +1,9 @@
 # 重點指南
 
-## 環境資訊
+## 優先順序
 
-- 作業系統：Windows 11
-- Shell：PowerShell（Windows 原生）
-- 架構：x86_64
+- 專案內的規範一律優先於本檔，包含 `AGENTS.md`、`CLAUDE.md`、`.claude/rules/`、`CONTRIBUTING.md`、`.editorconfig`、linter / formatter 設定與既有程式碼慣例
+- 本檔只在專案沒有規定時作為預設；兩者衝突時以專案為準
 
 ## 語言與安全
 
@@ -15,60 +14,25 @@
 
 ## 開發規範
 
-### 命名與程式碼風格
-
-- 變數、方法、類別名稱皆使用英文
-- 類別：PascalCase（各語言通用）
-- 函數 / 方法：依語言慣例 — Python/Ruby 用 snake_case；PHP/JS/TS/Java/C# 用 camelCase
-- 常數：UPPER_SNAKE_CASE（Go 例外用 PascalCase）
-- 私有成員：依語言機制（Python 用 \_ 前綴；PHP/TS/Java 用 private 關鍵字）
-- 註解、Log 禁止使用 Emoji
-- Docstring 與註解請用繁體中文
-- Import 順序：標準庫 > 第三方 > 本專案 > 相對引用
-
-### 開發原則
-
-- 優先考慮相依性注入（Dependency Injection）
-- 測試覆蓋率高，單元測試與功能測試分離
-- 產生 API 時遵循 RESTful 標準
-- 產生程式碼時優先考慮專案現有結構與命名慣例
-- 若有不確定，優先參考現有程式碼與慣例
-
-### 開發限制
-
-- **YAGNI 原則 **：只開發當前需要的功能，避免預測性開發
-- **KISS 原則 **：保持程式碼簡單清晰，避免複雜化
-- ** 程式碼簡潔性 **：程式碼不要寫得過度冗長，兼具效能但不失維護性
-- ** 避免過早優化 **：除非有明確的性能問題，否則不進行過度優化
-
-### 使用常量而非硬編碼
-
-- ** 狀態碼和枚舉值 **：優先定義常量類或使用語言提供的枚舉類型
-- ** 配置鍵值 **：使用配置文件或常量定義，而非直接在程式碼中寫死
-- ** 模型屬性值 **：狀態欄位、類型欄位等應使用常量定義
+- 命名、程式碼風格與結構依專案既有慣例；專案沒有規定時，以 codereview skill 的 `references/global-standards.md` 為預設
+- **YAGNI 原則**：只開發當前需要的功能，避免預測性開發
+- **KISS 原則**：保持程式碼簡單清晰，避免複雜化
+- **程式碼簡潔性**：程式碼不要寫得過度冗長，兼具效能但不失維護性
+- **避免過早優化**：除非有明確的性能問題，否則不進行過度優化
 
 ### 套件管理
 
-- **PHP 套件**：一律使用 `composer`
-- **Node.js 套件**：安裝前先上網查詢該套件是否與 bun 相容，確認推薦或無已知問題時才用 `bun install <package>`；有相容性疑慮或查無資料時改用 `npm install <package> --legacy-peer-deps`
+- 依專案既有的套件管理工具與 lock 檔安裝（例如 `composer.lock` 用 composer、`bun.lock` 用 bun、`package-lock.json` 用 npm）
+- 新專案的 Node.js 套件：安裝前先上網查詢該套件是否與 bun 相容，確認推薦或無已知問題時才用 `bun install <package>`；有相容性疑慮或查無資料時改用 `npm install <package> --legacy-peer-deps`
 - 嚴禁直接修改 `composer.json` 或 `package.json` 而不透過 CLI 安裝
 
 ## CLI 工具
 
-### 使用規則
-
-- 最高優先序是使用內建的 CLI 工具，能用 CLI 完成的工作一律使用 CLI
-- 執行任何指令前，一定要先確認當前所在目錄（`Get-Location` 或 `pwd`）
+- 能用 CLI 完成的工作一律使用 CLI，優先使用專案提供的指令（如 `php artisan`、package scripts）
+- 依目前 Shell 使用對應語法；在 PowerShell 中優先使用 Cmdlet 全名（如 `Get-ChildItem`），避免別名
+- 執行任何指令前，一定要先確認當前所在目錄
 - 需要存取上層目錄時，必須先詢問並獲得同意
-- 嚴禁執行 `rm -rf /`、`Remove-Item -Recurse -Force C:\` 等毀滅性指令
-- PowerShell 指令優先使用 Cmdlet 名稱（如 `Get-ChildItem`），避免使用別名（如 `ls`、`dir`）
-
-### 工具列表
-
-- **PHP/Laravel**：`php artisan`（Migrate、Queue、Schedule 等）
-- ** 版本控制 **：git、gh（GitHub CLI）
-- ** 查詢工具 **：`curl`、`jq`（JSON 處理）
-- **Node.js**：node、npx
+- 嚴禁執行刪除根目錄、系統磁碟或使用者家目錄等毀滅性指令
 
 ## 專案管理
 
