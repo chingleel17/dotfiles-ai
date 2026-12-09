@@ -83,9 +83,9 @@ Skills 採逐一連結（每個 skill 一條 symlink）而非整個目錄連結�
 
 OpenCode 可用 `node scripts/link.mjs --platform opencode` 建立連結，再用 `opencode plugin list` 確認 `block-test-commands`、`protect-destructive-paths`、`block-herdr-server-stop` 已載入。若同名插件已是一般檔案，腳本會跳過；請先將舊檔備份到 `plugins/` 目錄之外。
 
-OpenCode 的 `block-test-commands` 優先使用 repo 內的 `agents/hooks/block-test-commands.mjs`，該檔不存在時使用 `~/.claude/hooks/block-test-commands.mjs`。Claude Code 的 `block-test-commands` 與 `protect-destructive-paths` 透過 `~/.claude/hooks/` 的連結呼叫；若該處已有同名一般檔案，腳本會跳過，請先備份並移開舊檔再重新連結。
+OpenCode 的 `block-test-commands` 優先使用 repo 內的 `agents/hooks/block-test-commands.mjs`，該檔不存在時使用 `~/.claude/hooks/block-test-commands.mjs`。Claude Code 的 `PreToolUse` 只掛一支 `pre-tool-guard.mjs`，在同一個 node 程序內依序執行 `block-herdr-server-stop`、`protect-destructive-paths`、`block-test-commands` 與 `protect-dotenv`，避免多個 session 同時運行時每次工具呼叫都啟動多個程序而逾時。決策優先序為 deny > ask > 改寫指令。四支原始腳本保留，供 OpenCode 插件與個別測試使用。這些檔案透過 `~/.claude/hooks/` 的連結呼叫；若該處已有同名一般檔案，腳本會跳過，請先備份並移開舊檔再重新連結。
 
-要在 OpenCode 與 Claude Code 自動允許 Herdr/hc 指令，先執行 `node scripts/link.mjs --platform opencode,claude`。將 [`settings/opencode/opencode.json`](../settings/opencode/opencode.json) 的 `permissions` 規則合併到 OpenCode 全域設定；將 [`settings/claude/settings.json`](../settings/claude/settings.json) 的 Herdr/hc `permissions.allow` 規則與 `block-herdr-server-stop.mjs` 的 `PreToolUse` 項目合併到 Claude Code 全域設定。兩邊的 hook 會阻擋指令文字中出現的 `hc server stop/restart`、`herdr server stop` 與 `herdr session stop`。
+要在 OpenCode 與 Claude Code 自動允許 Herdr/hc 指令，先執行 `node scripts/link.mjs --platform opencode,claude`。將 [`settings/opencode/opencode.json`](../settings/opencode/opencode.json) 的 `permissions` 規則合併到 OpenCode 全域設定；將 [`settings/claude/settings.json`](../settings/claude/settings.json) 的 Herdr/hc `permissions.allow` 規則與呼叫 `pre-tool-guard.mjs` 的 `PreToolUse` 項目合併到 Claude Code 全域設定。兩邊的 hook 會阻擋指令文字中出現的 `hc server stop/restart`、`herdr server stop` 與 `herdr session stop`。
 
 ### OpenCode `.env` 防護
 
@@ -95,7 +95,7 @@ OpenCode 的 `block-test-commands` 優先使用 repo 內的 `agents/hooks/block-
 
 ### Claude Code `.env` 防護
 
-執行 `node scripts/link.mjs --platform claude` 建立連結，再將 [`settings/claude/settings.json`](../settings/claude/settings.json) 中呼叫 `protect-dotenv.mjs` 的項目加入 `~/.claude/settings.json` 的 `hooks.PreToolUse`，保留原有項目。`onFailure: "block"` 需要 Claude Code 2.1.295 以上；連結遺失或 hook 執行失敗時，符合 matcher 的工具呼叫會被阻擋。
+執行 `node scripts/link.mjs --platform claude` 建立連結，再將 [`settings/claude/settings.json`](../settings/claude/settings.json) 中呼叫 `pre-tool-guard.mjs` 的項目加入 `~/.claude/settings.json` 的 `hooks.PreToolUse`，並移除先前個別呼叫四支防護腳本的項目。`onFailure: "block"` 需要 Claude Code 2.1.295 以上；連結遺失、hook 執行失敗或逾時，符合 matcher 的工具呼叫都會被阻擋。
 
 這個 hook 阻擋 `Read` 直接讀取受保護的 dotenv 檔案，以及 `Grep` 明確指定這類檔案或 glob；Bash／PowerShell 明確指定時會先詢問。常見範本如 `.env.example`、`.env.sample` 仍走原有權限流程。若已安裝 EnvSitter CLI，可核准單獨執行 `envsitter keys --file .env` 查變數名稱。hook 不會遮蔽核准後的輸出，也不涵蓋未指定檔名的目錄搜尋、腳本內部讀檔或程序環境變數。
 

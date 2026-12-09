@@ -50,7 +50,7 @@
       "mcp__claude_ai_Claude_Docs__update",
       "mcp__claude_ai_Claude_Docs__read",
       "mcp__claude-artifacts__create_from_type",
-      "mcp__claude_ai_Claude_Docs__guide",
+      "mcp__claude_ai_Claude_Docs__guide"
     ],
     "defaultMode": "acceptEdits"
   },
@@ -73,40 +73,9 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"$HOME/.claude/hooks/protect-dotenv.mjs\"",
+            "command": "node \"$HOME/.claude/hooks/pre-tool-guard.mjs\"",
             "timeout": 30,
             "onFailure": "block"
-          }
-        ]
-      },
-      {
-        "matcher": "Bash|PowerShell",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "node \"$HOME/.claude/hooks/block-herdr-server-stop.mjs\"",
-            "timeout": 30
-          }
-        ]
-      },
-      {
-        "matcher": "Bash|PowerShell",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "node \"$HOME/.claude/hooks/protect-destructive-paths.js\"",
-            "timeout": 30,
-            "statusMessage": "Checking destructive delete commands..."
-          }
-        ]
-      },
-      {
-        "matcher": "Bash|PowerShell",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "node \"$HOME/.claude/hooks/block-test-commands.mjs\"",
-            "timeout": 30
           }
         ]
       }
@@ -125,7 +94,7 @@
     "command": "~/.claude/statusline-command.sh"
   },
   "enabledPlugins": {
-    "rust-analyzer-lsp@claude-plugins-official": true
+    "rust-analyzer-lsp@claude-plugins-official": false
   },
   "language": "繁體中文",
   "autoUpdatesChannel": "latest",
