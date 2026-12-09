@@ -95,7 +95,8 @@
         "npx",
         "-y",
         "@modelcontextprotocol/server-filesystem"
-      ]
+      ],
+      "enabled": false
     },
     "chrome-devtools": {
       "tools": [

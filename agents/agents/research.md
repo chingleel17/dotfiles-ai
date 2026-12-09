@@ -2,7 +2,7 @@
 name: research
 description: Proactively handles read-only file inspection, codebase searches, and official documentation research. Use before the primary agent performs multi-file reads, broad searches, web retrieval, or library documentation lookups.
 mode: subagent
-model: openai/gpt-5.6-luna
+model: openai/gpt-6-luna
 reasoningEffort: low
 steps: 12
 permission:

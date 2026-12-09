@@ -72,9 +72,9 @@ Agent 共用資產位於 `agents/`。Herdr TUI 設定位於 `terminal/herdr/`，
 
 | 平台 | 連結項目 |
 | --- | --- |
-| OpenCode | `agents`、`commands`；skills 連到 `~/.agents/skills`（OpenCode 直接讀取該路徑）；`settings/opencode/plugin/` 內的 V2 插件逐檔連到 `~/.config/opencode/plugins/`；instructions 不連結，由 `opencode.json` 指向 `~/.agents/instructions/AGENTS.md` |
-| Copilot CLI | `instructions/AGENTS.md` → `copilot-instructions.md`（檔案連結）、`agents`、`commits`、各別 skills |
-| Claude Code | `instructions/AGENTS.md` → `CLAUDE.md`（檔案連結）、`agents`、`commands`、各別 skills；`agents/hooks/` 內的 hook（排除 `*.test.*`）逐檔連到 `~/.claude/hooks/` |
+| OpenCode | `agents/agents` 逐檔連結（見下方「Agent 平台變體」）、`commands`；skills 連到 `~/.agents/skills`（OpenCode 直接讀取該路徑）；`settings/opencode/plugin/` 內的 V2 插件逐檔連到 `~/.config/opencode/plugins/`；instructions 不連結，由 `opencode.json` 指向 `~/.agents/instructions/AGENTS.md` |
+| Copilot CLI | `instructions/AGENTS.md` → `copilot-instructions.md`（檔案連結）、`agents/agents` 逐檔連結、`commits`、各別 skills |
+| Claude Code | `instructions/AGENTS.md` → `CLAUDE.md`（檔案連結）、`agents/agents` 逐檔連結、`commands`、各別 skills；`agents/hooks/` 內的 hook（排除 `*.test.*`）逐檔連到 `~/.claude/hooks/` |
 | Codex | 各別 skills；全域指示需手動編輯 `~/.codex/AGENTS.md` |
 | Herdr TUI（`herdr`） | `config.toml`、`split-and-swap.ps1`；若有設定 `HERDR_CONFIG_PATH`，將 `config.toml` 連到該路徑 |
 | Herdr App（`herdr-app`） | `keys.json` 與[本 repo 收錄的 mods](../herdr-app/README.md#本-repo-收錄的-mods)；App 設定目錄依序採用 `HERDR_APP_HOME`、`$XDG_CONFIG_HOME/herdr-app`、`~/.config/herdr-app` |
@@ -100,6 +100,17 @@ OpenCode 的 `block-test-commands` 優先使用 repo 內的 `agents/hooks/block-
 這個 hook 阻擋 `Read` 直接讀取受保護的 dotenv 檔案，以及 `Grep` 明確指定這類檔案或 glob；Bash／PowerShell 明確指定時會先詢問。常見範本如 `.env.example`、`.env.sample` 仍走原有權限流程。若已安裝 EnvSitter CLI，可核准單獨執行 `envsitter keys --file .env` 查變數名稱。hook 不會遮蔽核准後的輸出，也不涵蓋未指定檔名的目錄搜尋、腳本內部讀檔或程序環境變數。
 
 `opencode-rate-limit-fallback` 0.3.1 使用 V1 插件 API。`settings/opencode/rate-limit-fallback.json` 保留供 V1 使用；OpenCode V2 的重試 hook 可以調整是否重試及延遲，無法直接替該次重試換模型。
+
+### Agent 平台變體
+
+`agents/agents/` 逐檔連結到各平台的 `agents/` 目錄（符號連結，需開發人員模式）。各平台的 frontmatter 互不相容，例如 `model` 的可用清單不同，OpenCode 遇到無法辨識的模型會靜默略過整個 agent。因此：
+
+- `<name>.md`：共用檔，連到所有平台。
+- `<name>.<平台 id>.md`：平台變體，只連到該平台並改名為 `<name>.md`，取代同名共用檔。平台 id 為 `opencode`、`copilot`、`claude`、`codex`。
+
+例如 `research.md` 給 OpenCode 與 Copilot 使用 OpenAI 模型，`research.claude.md` 給 Claude Code 使用 haiku。
+
+新增 agent 檔後需重新執行 `link.mjs`。舊版以目錄連結整個 `agents/agents`，`link.mjs` 會先移除指向本 repo 的舊目錄連結（只移除連結本身），再建立逐檔連結；agents 目錄內來源已刪除的死連結也會列入清理。
 
 `agents/archive/` 與 `agents/skills-disable/` 不在連結範圍內：`link.mjs` 只逐一指名 `agents`、`commands`、`instructions`、`commits`，加上 `skills/*` 逐一列舉（排除 `.shared`），不會掃過 `agents/` 根層的其他目錄。
 

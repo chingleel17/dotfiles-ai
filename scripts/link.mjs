@@ -47,6 +47,34 @@ const dirLink = (srcRel, dst) => ({ src: path.join(SRC, srcRel), dst, type: 'dir
 const skillLinks = (root) =>
   listSkills().map((n) => dirLink(path.join('skills', n), path.join(root, 'skills', n)));
 
+// agents/agents 逐檔連結。各平台的 frontmatter 互不相容（例如 model 清單不同），
+// 檔名 <name>.<平台 id>.md 只連到該平台並改名為 <name>.md，且優先於同名共用檔 <name>.md。
+const AGENT_PLATFORMS = ['opencode', 'copilot', 'claude', 'codex'];
+
+export function selectAgentFiles(files, platformId, platformIds = AGENT_PLATFORMS) {
+  const variant = new RegExp(`^(.+)\\.(${platformIds.join('|')})\\.md$`);
+  const chosen = new Map();
+  for (const file of files) {
+    const m = file.match(variant);
+    if (!m) {
+      if (!chosen.has(file)) chosen.set(file, file);
+    } else if (m[2] === platformId) {
+      chosen.set(`${m[1]}.md`, file);
+    }
+  }
+  return [...chosen]
+    .map(([dst, src]) => ({ src, dst }))
+    .sort((a, b) => a.dst.localeCompare(b.dst));
+}
+
+const agentLinks = (platformId, dir) =>
+  selectAgentFiles(listFiles(path.join(SRC, 'agents')), platformId).map((a) => ({
+    src: path.join(SRC, 'agents', a.src),
+    dst: path.join(dir, a.dst),
+    type: 'file',
+    allowHardLink: false,
+  }));
+
 const PLATFORMS = [
   {
     id: 'opencode',
@@ -55,7 +83,7 @@ const PLATFORMS = [
     // instructions 不連結：opencode.json 指向 ~/.agents/instructions/AGENTS.md
     // skills 連到 ~/.agents/skills：opencode 直接讀取該路徑
     fixed: (root) => [
-      dirLink('agents', path.join(root, 'agents')),
+      ...agentLinks('opencode', path.join(root, 'agents')),
       dirLink('commands', path.join(root, 'commands')),
       ...listFiles(path.join(REPO_ROOT, 'settings', 'opencode', 'plugin')).map((name) => ({
         src: path.join(REPO_ROOT, 'settings', 'opencode', 'plugin', name),
@@ -77,7 +105,7 @@ const PLATFORMS = [
         dst: path.join(root, 'copilot-instructions.md'),
         type: 'file',
       },
-      dirLink('agents', path.join(root, 'agents')),
+      ...agentLinks('copilot', path.join(root, 'agents')),
       dirLink('commits', path.join(root, 'commits')),
     ],
     skillRoots: [path.join(HOME, '.copilot')],
@@ -92,7 +120,7 @@ const PLATFORMS = [
         dst: path.join(root, 'CLAUDE.md'),
         type: 'file',
       },
-      dirLink('agents', path.join(root, 'agents')),
+      ...agentLinks('claude', path.join(root, 'agents')),
       dirLink('commands', path.join(root, 'commands')),
       ...listFiles(path.join(SRC, 'hooks')).map((name) => ({
         src: path.join(SRC, 'hooks', name),
@@ -193,6 +221,27 @@ const lexists = (p) => {
   }
 };
 
+// 舊版把整個 agents/agents 以目錄連結到各平台；改為逐檔連結前先移除這個舊連結。
+// 只移除指向本 repo agents/agents 的連結本身，實體目錄與其他連結一律不動。
+function migrateLegacyAgentsLink(dir, dry) {
+  let target;
+  try {
+    if (!fs.lstatSync(dir).isSymbolicLink()) return;
+    target = fs.realpathSync(dir);
+  } catch {
+    return; // 不存在或為死連結，交給死連結清理
+  }
+  const legacy = fs.realpathSync(path.join(SRC, 'agents'));
+  const same = IS_WIN ? target.toLowerCase() === legacy.toLowerCase() : target === legacy;
+  if (!same) return;
+  if (dry) {
+    log('DRY', `remove legacy directory link ${dir}`);
+    return;
+  }
+  removeLink(dir);
+  log('NOTE', `removed legacy directory link ${dir}`);
+}
+
 function linkOne(l, dry) {
   if (lexists(l.dst)) {
     log('SKIP', l.dst);
@@ -234,6 +283,17 @@ function scanDeadLinks() {
   const candidates = new Set();
   for (const p of PLATFORMS) {
     for (const l of p.fixed(p.root)) candidates.add(l.dst);
+    // 逐檔連結的 agents 需掃描整個目錄，來源檔刪除或改名後留下的舊連結才找得到
+    if (p.fixed(p.root).some((l) => path.dirname(l.dst) === path.join(p.root, 'agents'))) {
+      const dir = path.join(p.root, 'agents');
+      try {
+        if (!fs.lstatSync(dir).isSymbolicLink()) {
+          for (const name of fs.readdirSync(dir)) candidates.add(path.join(dir, name));
+        }
+      } catch {
+        // 目錄不存在
+      }
+    }
     for (const r of p.skillRoots) {
       const dir = path.join(r, 'skills');
       let entries = [];
@@ -453,6 +513,7 @@ async function main() {
   for (const p of chosen) {
     console.log(`\n== ${p.name} ==`);
     if (!args.dry) fs.mkdirSync(p.root, { recursive: true });
+    migrateLegacyAgentsLink(path.join(p.root, 'agents'), args.dry);
     for (const l of linksOf(p)) stat[linkOne(l, args.dry)]++;
     if (p.note) log('NOTE', p.note(p.root));
   }
@@ -465,4 +526,5 @@ async function main() {
   console.log('Done.');
 }
 
-main();
+// 被測試 import 時不執行
+if (process.argv[1] && fs.realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) main();

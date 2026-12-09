@@ -13,7 +13,7 @@
     "icon": "tag"
   },
   "baseMcp": {
-    "tools": ["context7", "filesystem", "memory"],
+    "tools": ["context7", "memory"],
     "description": "description",
     "icon": "tag"
   },

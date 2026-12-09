@@ -15,6 +15,7 @@
 | `notion-to-obsidian` | 將 Notion 匯出的 Markdown 遷移為 Obsidian vault 格式 | 提到 Notion 匯出、遷移、連結損壞、wiki link 轉換 |
 | `obsidian-cli` | Obsidian vault 的底層存取與一般筆記操作 | 搜尋、讀取、建立、更新、移動、刪除筆記；或供上層 skill 呼叫 |
 | `openspec-readiness-review` | 審查 OpenSpec 變更直到可安全套用 | 檢查 proposal/design/spec/tasks 是否完整、準備進入實作 |
+| `orchestrate` | 協調者流程，分輕量、完整兩級：交辦 developer、派 reviewer 審查、分流、修正後推送並建立 PR；搭配 `developer`、`reviewer` 兩個 agent，啟用期間以 hook 禁止寫入程式碼 | 只由使用者輸入 `/orchestrate` 啟動，`/clear` 後解除 |
 | `read-pdf` | 擷取與處理 PDF 內文 | 讀取、摘要 PDF，或整理行程、合約、報告等文件 |
 | `skill-creator` | 建立、修改與評估可重用的 Agent Skill | 撰寫新 SKILL.md、改善既有 skill、建立 evals |
 | `tdd` | 測試驅動開發流程 | 要求 test-first 開發、提到 red-green-refactor 或整合測試 |
