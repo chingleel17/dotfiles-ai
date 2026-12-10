@@ -51,6 +51,19 @@ test('Bash 與 PowerShell 都套用毀滅性路徑防護，其他工具不套用
 test('多項命中時 deny 優先於 ask', () => {
   assert.equal(decide('Bash', { command: 'hc server stop; cat .env' }).permissionDecision, 'deny');
   assert.equal(decide('Bash', { command: 'php artisan test --env-file=.env' }).permissionDecision, 'deny');
+  assert.equal(decide('Bash', { command: 'git commit -n; hc server stop' }).permissionDecision, 'deny');
+});
+
+test('Bash 與 PowerShell 若跳過 Git hook 會要求確認', () => {
+  for (const [tool, command] of [
+    ['Bash', 'git commit -nm test'],
+    ['PowerShell', 'git push --no-verify'],
+  ]) {
+    const result = decide(tool, { command });
+    assert.equal(result.permissionDecision, 'ask');
+    assert.match(result.permissionDecisionReason, /機密檢查/);
+    assert.equal(decide(tool, { command: 'git commit -m "-n"' }), null);
+  }
 });
 
 test('符合隔離條件時改寫為 testing 環境', (t) => {

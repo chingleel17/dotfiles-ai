@@ -2,6 +2,7 @@ import { readFileSync, realpathSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { BLOCK_REASON as HERDR_REASON, isHerdrServerStop } from './block-herdr-server-stop.mjs';
+import { NO_VERIFY_REASON, hasNoVerify } from './block-no-verify.mjs';
 import { findBlockedTestCommand, shouldSetTestingEnv } from './block-test-commands.mjs';
 import { ASK_REASON, DENY_REASON, evaluate as dotenvDecision } from './protect-dotenv.mjs';
 
@@ -37,6 +38,9 @@ export function decide(payload, env = process.env) {
     const label = findBlockedTestCommand(input.command, { environment: env });
     if (label !== null) {
       return deny(`[BLOCKED] ${label} requires APP_ENV=testing. It may rebuild the shared development database. Use an isolated test database and explicitly set APP_ENV=testing.`);
+    }
+    if (hasNoVerify(input.command)) {
+      return output({ permissionDecision: 'ask', permissionDecisionReason: `${NO_VERIFY_REASON}請確認是否要繼續。` });
     }
   }
 

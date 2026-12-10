@@ -81,9 +81,9 @@ Agent 共用資產位於 `agents/`。Herdr TUI 設定位於 `terminal/herdr/`，
 
 Skills 採逐一連結（每個 skill 一條 symlink）而非整個目錄連結，方便個別啟用或停用。
 
-OpenCode 可用 `node scripts/link.mjs --platform opencode` 建立連結，再用 `opencode plugin list` 確認 `block-test-commands`、`protect-destructive-paths`、`block-herdr-server-stop` 已載入。若同名插件已是一般檔案，腳本會跳過；請先將舊檔備份到 `plugins/` 目錄之外。
+OpenCode 可用 `node scripts/link.mjs --platform opencode` 建立連結，再用 `opencode plugin list` 確認 `block-test-commands`、`protect-destructive-paths`、`block-herdr-server-stop`、`block-no-verify` 已載入。若同名插件已是一般檔案，腳本會跳過；請先將舊檔備份到 `plugins/` 目錄之外。
 
-OpenCode 的 `block-test-commands` 優先使用 repo 內的 `agents/hooks/block-test-commands.mjs`，該檔不存在時使用 `~/.claude/hooks/block-test-commands.mjs`。Claude Code 的 `PreToolUse` 只掛一支 `pre-tool-guard.mjs`，在同一個 node 程序內依序執行 `block-herdr-server-stop`、`protect-destructive-paths`、`block-test-commands` 與 `protect-dotenv`，避免多個 session 同時運行時每次工具呼叫都啟動多個程序而逾時。決策優先序為 deny > ask > 改寫指令。四支原始腳本保留，供 OpenCode 插件與個別測試使用。這些檔案透過 `~/.claude/hooks/` 的連結呼叫；若該處已有同名一般檔案，腳本會跳過，請先備份並移開舊檔再重新連結。
+OpenCode 的 `block-test-commands` 優先使用 repo 內的 `agents/hooks/block-test-commands.mjs`，該檔不存在時使用 `~/.claude/hooks/block-test-commands.mjs`。Claude Code 的 `PreToolUse` 只掛一支 `pre-tool-guard.mjs`，在同一個 Node.js 程序內執行 `block-herdr-server-stop`、`protect-destructive-paths`、`block-test-commands`、`block-no-verify` 與 `protect-dotenv`，避免多個 session 同時運行時每次工具呼叫都啟動多個程序而逾時。決策優先序為 deny > ask > 改寫指令。這些檔案透過 `~/.claude/hooks/` 的連結呼叫；若該處已有同名一般檔案，腳本會跳過，請先備份並移開舊檔再重新連結。
 
 要在 OpenCode 與 Claude Code 自動允許 Herdr/hc 指令，先執行 `node scripts/link.mjs --platform opencode,claude`。將 [`settings/opencode/opencode.json`](../settings/opencode/opencode.json) 的 `permissions` 規則合併到 OpenCode 全域設定；將 [`settings/claude/settings.json`](../settings/claude/settings.json) 的 Herdr/hc `permissions.allow` 規則與呼叫 `pre-tool-guard.mjs` 的 `PreToolUse` 項目合併到 Claude Code 全域設定。兩邊的 hook 會阻擋指令文字中出現的 `hc server stop/restart`、`herdr server stop` 與 `herdr session stop`。
 
@@ -135,3 +135,19 @@ Herdr 可用 `node scripts/link.mjs --platform herdr,herdr-app` 建立連結（�
 ## Hooks
 
 `agents/hooks/protect-destructive-paths.js` 提供毀滅性路徑操作的防護攔截，說明見 [protect-destructive-paths.md](protect-destructive-paths.md)。
+
+`agents/hooks/block-no-verify.mjs` 偵測 agent 透過 Bash 或 PowerShell 執行 `git commit --no-verify`（含 `-n` 與 `-an`、`-nm` 等合併旗標）或 `git push --no-verify`。這些旗標會跳過提交或推送前的 hook。Claude Code 會要求確認；OpenCode 的 shell 啟動前 hook 無法發出確認，因此 `block-no-verify` 插件會直接阻擋並要求移除旗標。
+
+## Git 機密檢查（pre-commit）
+
+`scripts/git-hooks/secret-scan.mjs` 掃描 Git 暫存區的新增文字行。命中私鑰、token 或寫死的憑證時，會顯示規則與檔案行號、遮蔽內容並阻擋提交。請撤銷金鑰並改用環境變數；若為誤報，在命中的同一行加註 `secret-scan: allow`。
+
+在支援設定式 hook 的 Git 版本上，將 `<repo>` 換成此儲存庫的絕對路徑（Windows 請用正斜線），執行：
+
+```bash
+git config --global hook.secret-scan.command "node <repo>/scripts/git-hooks/secret-scan.mjs"
+git config --global --add hook.secret-scan.event pre-commit
+git hook list pre-commit --show-scope
+```
+
+如果路徑含空格，請在設定的 `command` 值中另外用引號包住腳本路徑。確認清單有 `secret-scan`，範圍是 `global`。各儲存庫自己的 hook（例如 Husky）仍會照常執行；不支援設定式 hook 的舊版 Git 會忽略這項設定。
