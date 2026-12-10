@@ -1,6 +1,6 @@
 ---
 name: codereview
-description: Review git changes without modifying files. Use for code review requests involving staged or unstaged work, all local changes, a branch or PR, or changes since a commit, tag, or branch. Prioritize actionable defects and regressions, verify repository standards, and compare implementation with an available issue, PRD, or spec. Default to staged changes when the user gives no range.
+description: Review git changes without modifying files. Use for code review requests involving staged or unstaged work, all local changes, a branch or PR, or changes since a commit, tag, or branch. Prioritize actionable defects and regressions, verify repository standards, and compare implementation with an available issue, PRD, or spec. Default to staged changes when the user gives no range. For a pull request it can post the findings as inline PR comments with blocking tasks, and resolve them after verifying the fixes (Bitbucket or GitHub).
 ---
 
 # Code review
@@ -10,7 +10,10 @@ want to fix, not to maximize the number of comments.
 
 ## Guardrail
 
-- Do not edit files, format code, stage changes, commit, or apply fixes.
+- Do not edit files, format code, stage changes, commit, or apply fixes. The only
+  file you may write is the report described in [Report output](#report-output).
+- PR comments, blocking items, and thread resolution are allowed only as
+  [Pull request mode](#pull-request-mode) describes.
 - Read surrounding code, tests, and project instructions when needed to prove a
   finding.
 - Treat scanner output as candidate evidence only. Never report a scanner match
@@ -81,9 +84,9 @@ the directory containing this SKILL.md, not the repository under review; run the
 command from the repository root:
 
 ```bash
-python <skill-dir>/scripts/scan_diff.py --scope staged --format markdown
-python <skill-dir>/scripts/scan_diff.py --scope unstaged --format markdown
-python <skill-dir>/scripts/scan_diff.py --base main --target HEAD --format markdown
+node <skill-dir>/scripts/scan_diff.mjs --scope staged --format markdown
+node <skill-dir>/scripts/scan_diff.mjs --scope unstaged --format markdown
+node <skill-dir>/scripts/scan_diff.mjs --base main --target HEAD --format markdown
 ```
 
 Then inspect every changed hunk with enough surrounding code to understand call
@@ -231,3 +234,27 @@ Then include:
 If there are no findings, say so plainly. Do not fabricate low-value comments to
 fill a table, and do not claim the change is fully correct when residual risk
 remains.
+
+End the report with one line: `結論：可推送` or `結論：需修正`. Any P0–P2 finding
+means 需修正.
+
+## Report output
+
+Return the report in the conversation. When the review is delegated (another
+agent asked for it, or the requester asks for a file), also write it to
+`<repo-root>/.claude/reviews/<range-slug>-<short-sha>.md`, for example
+`.claude/reviews/pr-30-2f8bff96.md` or `.claude/reviews/staged-a1b2c3d.md`.
+A re-review of the same range adds a `-r2`, `-r3` suffix instead of overwriting.
+
+- Never write review files to the repository root or anywhere else.
+- `.claude/reviews/` must be ignored by the user's global gitignore
+  (`git config --global core.excludesfile`). If `git check-ignore -q
+  .claude/reviews/x.md` fails, tell the requester to add `.claude/reviews/` to
+  that file; do not edit the repository's own `.gitignore`.
+
+## Pull request mode
+
+Read [references/pr-review.md](references/pr-review.md) before any platform call
+when the range is a pull request and the requester asks to post the review to it,
+or to verify fixes and resolve its existing threads. A plain "review PR #n" is
+reported in the conversation, then ends by asking whether to post it.

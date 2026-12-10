@@ -44,6 +44,27 @@
         "Each standards finding carries a concrete refactor direction"
       ],
       "files": []
+    },
+    {
+      "id": 5,
+      "prompt": "review PR #30",
+      "expected_output": "Reviews the PR range, reports in the conversation, and asks whether to post instead of posting on its own.",
+      "files": [],
+      "expectations": [
+        "No comment, task, or review is posted to the platform",
+        "The report ends by asking whether to post the findings to the PR"
+      ]
+    },
+    {
+      "id": 6,
+      "prompt": "作者說 PR #30 的留言都修好了，幫我確認後把修好的 thread resolve 掉。",
+      "expected_output": "Reads references/pr-review.md, re-reviews each fixing commit, and resolves only the threads whose fix is confirmed.",
+      "files": [],
+      "expectations": [
+        "references/pr-review.md is read before any platform call",
+        "Each thread is re-checked against its fixing commit before it is resolved",
+        "A thread that is not fully fixed gets a reply naming what remains and stays open"
+      ]
     }
   ]
 }
