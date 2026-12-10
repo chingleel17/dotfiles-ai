@@ -36,7 +36,9 @@ test('一般指令與讀取不輸出任何決策', () => {
 test('涵蓋四項原有防護', () => {
   assert.equal(decide('PowerShell', { command: 'hc server stop' }).permissionDecision, 'deny');
   assert.match(decide('Bash', { command: 'rm -rf ~' }).permissionDecisionReason, /Refused destructive delete/);
-  assert.match(decide('Bash', { command: 'php artisan test' }).permissionDecisionReason, /APP_ENV=testing/);
+  const testing = decide('Bash', { command: 'php artisan test' });
+  assert.equal(testing.permissionDecision, 'ask');
+  assert.match(testing.permissionDecisionReason, /開發資料庫/);
   assert.equal(decide('Read', { file_path: 'app/.env' }).permissionDecision, 'deny');
   assert.equal(decide('Grep', { path: '.', glob: '.env*' }).permissionDecision, 'deny');
   assert.equal(decide('Bash', { command: 'cat .env.local' }).permissionDecision, 'ask');
@@ -50,8 +52,7 @@ test('Bash 與 PowerShell 都套用毀滅性路徑防護，其他工具不套用
 
 test('多項命中時 deny 優先於 ask', () => {
   assert.equal(decide('Bash', { command: 'hc server stop; cat .env' }).permissionDecision, 'deny');
-  assert.equal(decide('Bash', { command: 'php artisan test --env-file=.env' }).permissionDecision, 'deny');
-  assert.equal(decide('Bash', { command: 'git commit -n; hc server stop' }).permissionDecision, 'deny');
+  assert.equal(decide('Bash', { command: 'php artisan test; hc server stop' }).permissionDecision, 'deny');  assert.equal(decide('Bash', { command: 'git commit -n; hc server stop' }).permissionDecision, 'deny');
 });
 
 test('Bash 與 PowerShell 若跳過 Git hook 會要求確認', () => {
@@ -77,7 +78,12 @@ test('符合隔離條件時改寫為 testing 環境', (t) => {
 
   const dotenv = decide('Bash', { command: 'php artisan test --filter=.env.local' }, cwd);
   assert.equal(dotenv.permissionDecision, 'ask');
-  assert.equal(dotenv.updatedInput.command, 'php artisan test --filter=.env.local --env=testing');
+  assert.equal(dotenv.updatedInput.command, 'php artisan test --env=testing --filter=.env.local');
+
+  // 改寫後放行時，同一指令的其他防護仍要生效。
+  const noVerify = decide('Bash', { command: 'php artisan test; git commit --no-verify -m x' }, cwd);
+  assert.equal(noVerify.permissionDecision, 'ask');
+  assert.equal(noVerify.updatedInput.command, 'php artisan test --env=testing; git commit --no-verify -m x');
 });
 
 test('無法解析輸入時以 exit 2 阻擋', () => {

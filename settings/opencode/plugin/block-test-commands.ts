@@ -17,19 +17,18 @@ export default Plugin.define({
       pathToFileURL(realpathSync(fileURLToPath(import.meta.url))),
     );
     const hookUrl = existsSync(repoHook) ? repoHook : pathToFileURL(claudeHook);
-    const { findBlockedTestCommand, shouldSetTestingEnv } = await import(hookUrl.href);
+    const { evaluateTestCommand } = await import(hookUrl.href);
 
     await ctx.shell.hook('create.before', (event) => {
-      const { command, cwd, env } = event;
-      if (shouldSetTestingEnv?.(command, cwd, { ...process.env, ...env })) {
-        env.APP_ENV = 'testing';
-      }
-      const blockedLabel = findBlockedTestCommand(command, { environment: env });
-      if (blockedLabel !== null) {
-        event.command = deniedShellCommand(
-          `[BLOCKED] ${blockedLabel} requires APP_ENV=testing. `
-          + 'Use an isolated test database and explicitly set APP_ENV=testing.',
-        );
+      const result = evaluateTestCommand(event.command, {
+        cwd: event.cwd,
+        environment: { ...process.env, ...event.env },
+      });
+      if (result?.command) {
+        event.command = result.command;
+      } else if (result) {
+        // OpenCode 無法詢問使用者，無法確認時一律阻擋。
+        event.command = deniedShellCommand(`${result.reason} 請改由使用者自行執行。`);
       }
     });
   },
