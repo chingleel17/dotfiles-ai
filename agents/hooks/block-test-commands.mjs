@@ -24,8 +24,8 @@ const BLOCKED_COMMANDS = [
 
 const TESTING_ENV_PATTERN = /\bAPP_ENV\s*=\s*["']?testing\b/i;
 
-// 只處理單一本機測試指令。引號內的 | 是 filter 的一部分，不是 shell 管線。
-const DIRECT_TEST = /^php[ \t]+artisan[ \t]+test(?:[ \t]+--filter(?:=|[ \t]+)(?:'[\w:|.-]+'|"[\w:|.-]+"|[\w:.-]+))?$/;
+// 只處理單一本機測試指令，可帶 --compact 與 --filter。引號內的 | 是 filter 的一部分，不是 shell 管線。
+const DIRECT_TEST = /^php[ \t]+artisan[ \t]+test(?:[ \t]+(?:--compact|--filter(?:=|[ \t]+)(?:'[\w:|.-]+'|"[\w:|.-]+"|[\w:.-]+)))*$/;
 
 export function shouldSetTestingEnv(command, cwd, environment) {
   if (typeof command !== "string" || !DIRECT_TEST.test(command.trim()) || !cwd) return false;

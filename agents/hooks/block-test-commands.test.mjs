@@ -21,6 +21,9 @@ test("Claude 與 OpenCode 共用隔離判斷；Claude 保留工具參數及權�
   assert.equal(shouldSetTestingEnv(command, cwd, {}), true);
   assert.equal(shouldSetTestingEnv(command, cwd, { DB_URL: "override" }), false);
   assert.equal(shouldSetTestingEnv(command + "; php artisan migrate:fresh", cwd, {}), false);
+  assert.equal(shouldSetTestingEnv("php artisan test --compact", cwd, {}), true);
+  assert.equal(shouldSetTestingEnv("php artisan test --compact --filter One", cwd, {}), true);
+  assert.equal(shouldSetTestingEnv("php artisan test --compact && php artisan migrate:fresh", cwd, {}), false);
 
   const script = fileURLToPath(new URL("./block-test-commands.mjs", import.meta.url));
   const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !/^(APP_ENV$|DB_|APP_CONFIG_CACHE$)/i.test(key)));
