@@ -184,19 +184,20 @@ test(".env.testing 隔離時，artisan test 補上 --env=testing", t => {
 });
 
 test("切換目錄時改用目標目錄的設定判斷", t => {
-  const root = project(t, {
-    ".env": LOCAL_ENV,
-    ".env.testing": TESTING_ENV,
-    "phpunit.xml": MEMORY_XML,
-    "sub/.env": LOCAL_ENV,
+  const fixture = project(t, {
+    "project~1/.env": LOCAL_ENV,
+    "project~1/.env.testing": TESTING_ENV,
+    "project~1/phpunit.xml": MEMORY_XML,
+    "project~1/sub/.env": LOCAL_ENV,
   });
+  const root = join(fixture, "project~1");
   const run = (command, environment = {}) => evaluateTestCommand(command, { cwd: join(root, "sub"), environment });
   assert.equal(run(`cd "${root}" && vendor/bin/pest`), null);
   assert.equal(run("cd .. && php artisan test --env=testing"), null);
   assert.equal(run("Set-Location -Path ..; vendor/bin/pest"), null);
   if (process.platform === "win32") {
     const gitBash = root.replace(/\\/g, "/").replace(/^([a-z]):/i, (_, drive) => `/${drive.toLowerCase()}`);
-    assert.equal(run(`cd ${gitBash} && vendor/bin/pest`), null);
+    assert.equal(run(`cd "${gitBash}" && vendor/bin/pest`), null);
   }
   assert.equal(run("php ../artisan test --env=testing"), null);
   assert.equal(run("vendor/bin/pest")?.label, "phpunit / pest");

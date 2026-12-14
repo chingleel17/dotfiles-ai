@@ -162,7 +162,7 @@ function invocation(tokens, remote, prefix, hits) {
   }
   if (CHANGE_DIRECTORY.has(executable)) {
     const target = args.find(arg => !arg.startsWith("-"));
-    if (!target || target === "-" || /[~$`]/.test(target)) hits.moved = true;
+    if (!target || target === "-" || target.startsWith("~") || /[$`]/.test(target)) hits.moved = true;
     else hits.dirs = [...(hits.dirs ?? []), localPath(target)];
     return;
   }
