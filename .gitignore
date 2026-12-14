@@ -5,6 +5,7 @@ agents/skills/.shared/ui-ux-pro-max/*
 agents/archive/prompts/ui-ux-pro-max.prompt.md
 NOTION_CONFIG.local.md
 agents/skills/obsidian-cli/OBSIDIAN_CONFIG.local.json
+agents/skills/notion-todo/notion-todo.local.json
 .agents/skills/**/OBSIDIAN_CONFIG.local.json
 # 連結到外部開源 skills（原始碼在 own_skills，不進此版控）
 agents/skills/obsidian-project-navigator

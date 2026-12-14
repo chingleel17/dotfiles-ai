@@ -12,6 +12,7 @@
 | `find-skills` | 搜尋與安裝外部 Agent Skills | 詢問「有沒有可以做 X 的 skill」、想找或安裝新技能時 |
 | `frontend-design` | 產生高設計品質的前端介面，避免通用 AI 風格 | 要求建立網頁元件、landing page、儀表板或美化 Web UI |
 | `generate-commit-message` | 分析 staged 變更，產生符合專案規範的繁體中文 commit message | 要求撰寫 commit message 或提交目前 staged changes |
+| `notion-todo` | 以 CLI 查詢、新增、完成與更新 Notion 任務清單，跨 session 與平台保留專案待辦 | 開始專案工作、詢問待辦、發現這次不處理的後續事項，或 PR 開立、合併後結案 |
 | `notion-to-obsidian` | 將 Notion 匯出的 Markdown 遷移為 Obsidian vault 格式 | 提到 Notion 匯出、遷移、連結損壞、wiki link 轉換 |
 | `obsidian-cli` | Obsidian vault 的底層存取與一般筆記操作 | 搜尋、讀取、建立、更新、移動、刪除筆記；或供上層 skill 呼叫 |
 | `openspec-readiness-review` | 審查 OpenSpec 變更直到可安全套用 | 檢查 proposal/design/spec/tasks 是否完整、準備進入實作 |
@@ -42,3 +43,4 @@
 
 - `agents/skills/cscenter-notion-navigator/NOTION_CONFIG.local.md`
 - `agents/skills/obsidian-cli/OBSIDIAN_CONFIG.local.json`
+- `agents/skills/notion-todo/notion-todo.local.json`（範本為同目錄的 `assets/notion-todo.template.json`；token 另存於檔案，設定檔只記錄路徑）
