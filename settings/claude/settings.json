@@ -52,8 +52,10 @@
       "mcp__claude-artifacts__create_from_type",
       "mcp__claude_ai_Claude_Docs__guide"
     ],
+    "deny": ["Read(~/.secrets/**)"],
     "defaultMode": "acceptEdits"
   },
+
   "hooks": {
     "SessionStart": [
       { "hooks": [{ "type": "command", "command": "node \"$HOME/.claude/hooks/herdr-claude-mode.mjs\"", "async": true }] }

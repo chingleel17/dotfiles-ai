@@ -13,7 +13,13 @@ const schema = {
   '困難度': select('普通'),
   '所需時間': select('1hr-2hr', '2-4hr'),
   '項目狀態': { type: 'status', status: { options: [{ name: '停止' }, { name: '執行' }] } },
+  '📝 工作日誌紀錄表': { type: 'relation', relation: { data_source_id: 'logs' } },
 };
+
+const workLog = (id, date) => ({
+  id,
+  properties: { '名稱': { type: 'title', title: [{ type: 'mention', mention: { type: 'date', date: { start: date } } }, { type: 'text' }] } },
+});
 
 const page = (number, title, done = false) => ({
   id: `page-${number}`,
@@ -36,7 +42,7 @@ const body = '# 背景\n說明';
 const reply = (status, body, headers = {}) => new Response(JSON.stringify(body), { status, headers });
 
 // 以記憶體內的頁面模擬 Notion；onCreate 可模擬建立失敗。
-function fakeNotion(pages, { onCreate, bodies = {} } = {}) {
+function fakeNotion(pages, { onCreate, bodies = {}, logs = [workLog('log-old', '2020-01-01'), workLog('log-today', taipeiDate())], properties = schema } = {}) {
   const calls = [];
   const fetch = async (url, { method, body }) => {
     const route = new URL(url).pathname.replace('/v1', '');
@@ -46,12 +52,13 @@ function fakeNotion(pages, { onCreate, bodies = {} } = {}) {
       const id = route.split('/')[2];
       return reply(200, { markdown: id === 'tpl' ? TEMPLATE : bodies[id] ?? '' });
     }
+    if (route === '/data_sources/logs/query') return reply(200, { results: logs, has_more: false });
     if (route.endsWith('/query')) {
       const number = data.filter?.unique_id?.equals;
       const results = number ? pages.filter((p) => p.properties.ID.unique_id.number === number) : pages;
       return reply(200, { results, has_more: false });
     }
-    if (method === 'GET') return reply(200, { properties: schema });
+    if (method === 'GET') return reply(200, { properties });
     if (method === 'POST') {
       const created = page(900, data.properties['任務名稱'].title[0].text.content);
       return onCreate ? onCreate(pages, created) : reply(200, created);
@@ -154,14 +161,30 @@ test('建立失敗且查無任務時報錯且不重送', async () => {
   assert.equal(writes().length, 1);
 });
 
-test('完成任務寫入 Done、完成時間與 PR，不動項目狀態', async () => {
+test('完成任務寫入 Done、完成時間、當天工作日誌與 PR，不動項目狀態', async () => {
   const { client, writes } = fakeNotion([page(5, '任務')]);
   await completeTask(client, 'TODO-5', { pr: 'https://example.test/pr/1' });
-  assert.deepEqual(Object.keys(writes()[0].data.properties).sort(), ['Done', 'PR', '完成時間'].sort());
+  const { properties } = writes()[0].data;
+  assert.deepEqual(Object.keys(properties).sort(), ['Done', 'PR', '完成時間', '📝 工作日誌紀錄表'].sort());
+  assert.deepEqual(properties['📝 工作日誌紀錄表'], { relation: [{ id: 'log-today' }] });
   await assert.rejects(completeTask(client, 'TODO-5', { pr: 'abc' }), /網址/);
 });
 
-test('重複完成不覆寫完成時間', async () => {
+test('當天工作日誌不是剛好一頁時照常完成但不連結', async () => {
+  for (const logs of [[workLog('a', '2020-01-01')], [workLog('a', taipeiDate()), workLog('b', taipeiDate())]]) {
+    const { client, writes } = fakeNotion([page(5, '任務')], { logs });
+    assert.equal((await completeTask(client, 'TODO-5')).workLogLinked, false);
+    assert.deepEqual(Object.keys(writes()[0].data.properties).sort(), ['Done', '完成時間'].sort());
+  }
+});
+
+test('讀不到工作日誌關聯時報錯且不寫入', async () => {
+  const { client, writes } = fakeNotion([page(5, '任務')], { properties: {} });
+  await assert.rejects(completeTask(client, 'TODO-5'), /分享給 integration/);
+  assert.equal(writes().length, 0);
+});
+
+test('重複完成不覆寫完成時間與工作日誌', async () => {
   const { client, writes } = fakeNotion([page(5, '任務', true)]);
   assert.equal((await completeTask(client, 'TODO-5')).already, true);
   assert.equal(writes().length, 0);

@@ -29,7 +29,7 @@ const USAGE = `用法：node todo.mjs <指令> [選項]
     --project <名稱|repo>
     --priority --type --difficulty --effort --due <YYYY-MM-DD>
 
-  done <ID> [--pr <網址>]     標記完成
+  done <ID> [--pr <網址>]     標記完成，並連結當天的工作日誌
 
   update <ID>                修改任務
     --title --source --priority --type --difficulty --effort --due --state <執行|停止>
@@ -44,6 +44,7 @@ const SELECT_FIELDS = {
   effort: '所需時間',
   state: '項目狀態',
 };
+const WORK_LOG_FIELD = '📝 工作日誌紀錄表';
 const ADD_DEFAULTS = { priority: '優先', type: '調整', difficulty: '普通', effort: '1hr-2hr', state: '執行' };
 
 const str = { type: 'string' };
@@ -263,6 +264,18 @@ export function createClient({ token, dataSourceId, templateId, fetch = globalTh
     updateBody: (pageId, change) =>
       request('PATCH', `/pages/${pageId}/markdown`, { markdown_version: 'v2', ...change }),
     update: (pageId, properties) => request('PATCH', `/pages/${pageId}`, { properties }),
+    // 工作日誌頁的標題含日期 mention，API 無法用它篩選，所以取最近的頁面自行比對。
+    async findWorkLogs(date) {
+      const { properties } = await request('GET', `/data_sources/${dataSourceId}`);
+      const logSourceId = properties[WORK_LOG_FIELD]?.relation?.data_source_id;
+      if (!logSourceId) throw new Error(`讀不到「${WORK_LOG_FIELD}」關聯，請確認工作日誌資料庫已分享給 integration`);
+      const { results } = await request('POST', `/data_sources/${logSourceId}/query`, {
+        page_size: 30,
+        sorts: [{ timestamp: 'created_time', direction: 'descending' }],
+      });
+      return results.filter((log) => Object.values(log.properties)
+        .find((p) => p.type === 'title').title.some((t) => t.mention?.date?.start === date));
+    },
     async findById(value) {
       const number = parseId(value);
       const [page] = await query({ property: 'ID', unique_id: { equals: number } });
@@ -308,13 +321,18 @@ export async function completeTask(client, id, { pr } = {}) {
   if (pr !== undefined) assertUrl(pr);
   const page = await client.findById(id);
   const already = page.properties.Done.checkbox;
+  const now = new Date();
+  // 等同 Notion 的完成按鈕；API 無法觸發按鈕，按鈕動作有異動時這裡要同步調整。
+  const logs = already ? [] : await client.findWorkLogs(taipeiDate(now));
+  const workLogLinked = logs.length === 1;
   const properties = {
-    // 已完成的任務保留原本的完成時間
-    ...(!already && { Done: { checkbox: true }, '完成時間': { date: { start: taipeiDateTime() } } }),
+    // 已完成的任務保留原本的完成時間與工作日誌
+    ...(!already && { Done: { checkbox: true }, '完成時間': { date: { start: taipeiDateTime(now) } } }),
+    ...(workLogLinked && { [WORK_LOG_FIELD]: { relation: [{ id: logs[0].id }] } }),
     ...(pr !== undefined && { PR: { url: pr } }),
   };
   const result = Object.keys(properties).length ? await client.update(page.id, properties) : page;
-  return { already, task: toTask(result) };
+  return { already, task: toTask(result), workLogLinked, workLogCount: logs.length };
 }
 
 export async function showTask(client, id) {
@@ -417,8 +435,10 @@ async function main(argv) {
     const { task, body } = await showTask(client, positionals[0]);
     console.log([formatTask(task), task.pr && `PR ${task.pr}`, task.url, '', body.trim() || '（沒有內文）'].filter((v) => v !== null).join('\n'));
   } else if (command === 'done') {
-    const { already, task } = await completeTask(client, positionals[0], fields);
+    const { already, task, workLogLinked, workLogCount } = await completeTask(client, positionals[0], fields);
     console.log(`${already ? '先前已完成' : '已完成'}：${formatTask(task)}`);
+    if (workLogLinked) console.log('已連結今天的工作日誌');
+    else if (!already) console.log(`注意：今天的工作日誌有 ${workLogCount} 頁，未連結，請手動處理`);
   } else {
     console.log(`已更新：${formatTask(await updateTask(client, positionals[0], fields))}`);
   }
