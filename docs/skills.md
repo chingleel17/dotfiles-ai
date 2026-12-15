@@ -12,11 +12,13 @@
 | `find-skills` | 搜尋與安裝外部 Agent Skills | 詢問「有沒有可以做 X 的 skill」、想找或安裝新技能時 |
 | `frontend-design` | 產生高設計品質的前端介面，避免通用 AI 風格 | 要求建立網頁元件、landing page、儀表板或美化 Web UI |
 | `generate-commit-message` | 分析 staged 變更，產生符合專案規範的繁體中文 commit message | 要求撰寫 commit message 或提交目前 staged changes |
+| `herdr` | 操作 Herdr 的終端機、窗格、Space 與 agent（`hc`、Herdr App 或舊版 `herdr` TUI） | 提到 Herdr、`hc`、herdr-app，或要求操作 Herdr 管理的終端機、窗格與 agent |
 | `notion-todo` | 以 CLI 查詢、新增、完成與更新 Notion 任務清單，跨 session 與平台保留專案待辦 | 開始專案工作、詢問待辦、發現這次不處理的後續事項，或 PR 開立、合併後結案 |
 | `notion-to-obsidian` | 將 Notion 匯出的 Markdown 遷移為 Obsidian vault 格式 | 提到 Notion 匯出、遷移、連結損壞、wiki link 轉換 |
 | `obsidian-cli` | Obsidian vault 的底層存取與一般筆記操作 | 搜尋、讀取、建立、更新、移動、刪除筆記；或供上層 skill 呼叫 |
 | `openspec-readiness-review` | 審查 OpenSpec 變更直到可安全套用 | 檢查 proposal/design/spec/tasks 是否完整、準備進入實作 |
 | `read-pdf` | 擷取與處理 PDF 內文 | 讀取、摘要 PDF，或整理行程、合約、報告等文件 |
+| `readme-maintainer` | 依專案事實建立、重寫或更新中英文 README，以初衷、解決的問題與用法為主，開發與細節內容分流至 `CONTRIBUTING.md` 和 `docs/`；並補齊自有 repo 的 GitHub description 與 topics | 要求建立、更新、翻譯 README，統一徽章與文件風格，或補 repo 說明與 topics |
 | `skill-creator` | 建立、修改與評估可重用的 Agent Skill | 撰寫新 SKILL.md、改善既有 skill、建立 evals |
 | `tdd` | 測試驅動開發流程 | 要求 test-first 開發、提到 red-green-refactor 或整合測試 |
 
