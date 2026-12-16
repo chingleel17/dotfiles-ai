@@ -84,19 +84,21 @@ grep -qxF '.agent-work/' "$exclude" 2>/dev/null || echo '.agent-work/' >> "$excl
 
 ### 3.2 交辦開發
 
-預設由 opencode 擔任 developer，以 `opencode run` 執行，才能指定 agent。互動介面沒有 `--agent` 參數。
-session ID 由你決定，必須以 `ses_` 開頭，後接英數字，例如 `ses_20261209dailytaskcachedev`：
+預設由 opencode 擔任 developer，以完整版互動模式執行，使用者才能在 Herdr 看到工作狀態並中途介入。不要用 `opencode run`。
+互動介面沒有 `--agent` 參數，所以先建立帶角色的 session 再開啟。session ID 由你決定，必須以 `ses_` 開頭，後接英數字，例如 `ses_20261209dailytaskcachedev`：
 
 ```bash
-hc run --bg --outlive-parent --no-notify --name <task>-dev --cwd <repo> -- opencode run --agent developer --auto \
-  --session ses_<task英數>dev --title "<task> dev" "讀 .agent-work/<task>/brief.md 並依內容執行"
+opencode api session.create -d '{"id":"ses_<task英數>dev","agent":"developer","title":"<task> dev","location":{"directory":"<repo>"}}'
+hc run --bg --outlive-parent --no-notify --name <task>-dev --cwd <repo> -- opencode --auto \
+  --session ses_<task英數>dev --prompt "讀 .agent-work/<task>/brief.md 並依內容執行"
 ```
 
+- `<repo>` 用斜線路徑（例如 `D:/path/to/repo`），兩處必須相同。
 - `--auto` 只核准沒有被明確 deny 的權限；developer agent 已經 deny push 與建立 Pull Request。
 - `--outlive-parent`：orchestrator 的 session 關閉或重開時，developer 與 reviewer 不會跟著結束，才能依狀態檔接續。
 - `--no-notify`：完成通知統一由背景的 `hc wait` 取得，避免 Herdr 另外把通知打進 orchestrator 的輸入框。
-- 等待完成：在背景執行 `hc wait <task>-dev`，完成時會收到通知。不要輪詢。
-- 後續指示：用同一個 `--session` 再執行一次 `opencode run`，帶上新的訊息。
+- 等待完成：在背景執行 `hc wait <task>-dev`，agent 停止工作時會收到通知。不要輪詢。互動模式做完不會結束程序，`status` 為 `idle` 或 `done` 才是停下，`blocked` 依第 5 節處理，`reason: timeout` 則再等一次。
+- 後續指示：用 `hc send <task>-dev "<訊息>"` 送給同一個 agent。終端機已結束時，用同一個 `--session` 重新開啟。
 - opencode 額度不足時，改由 Claude 擔任：`hc run --bg --outlive-parent --no-notify --name <task>-dev --cwd <repo> -- claude --agent developer "<同上>"`，後續指示用 `hc send`。
 
 ### 3.3 驗收開發結果
@@ -125,8 +127,9 @@ hc run --bg --outlive-parent --no-notify --name <task>-dev --cwd <repo> -- openc
    Claude 額度不足時（畫面出現用量上限訊息，或使用者告知），改由 opencode 擔任：
 
    ```bash
-   hc run --bg --outlive-parent --no-notify --name <task>-rev --cwd <repo> -- opencode run --agent reviewer --auto \
-     --session ses_<task英數>rev --title "<task> review" "<同上>"
+   opencode api session.create -d '{"id":"ses_<task英數>rev","agent":"reviewer","title":"<task> review","location":{"directory":"<repo>"}}'
+   hc run --bg --outlive-parent --no-notify --name <task>-rev --cwd <repo> -- opencode --auto \
+     --session ses_<task英數>rev --prompt "<同上>"
    ```
 
 4. 等待完成後讀 `review.md`。
@@ -144,7 +147,11 @@ hc run --bg --outlive-parent --no-notify --name <task>-dev --cwd <repo> -- openc
 由**同一個 reviewer session** 修正，它對問題的脈絡最完整：
 
 - Claude reviewer：`hc send <task>-rev "階段 2：依 review.md 的分流結果修正標示為『修』的問題，完成後自行複查並補寫修正結果。"`
-- opencode reviewer：同一個 `--session`，改用 `--agent developer` 執行，才能取得寫入權限。
+- opencode reviewer：先切換為 developer 角色取得寫入權限，再用 `hc send` 送出與上面相同的訊息：
+
+  ```bash
+  opencode api session.switchAgent --param sessionID=ses_<task英數>rev -d '{"agent":"developer"}'
+  ```
 
 修正完成後讀「修正結果」段落，並比照 3.3 核對：
 

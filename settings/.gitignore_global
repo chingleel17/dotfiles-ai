@@ -44,6 +44,7 @@ __pycache__/
 .env
 .env.local
 .env.*.local
+.env.testing
 
 # Logs
 logs
@@ -73,3 +74,11 @@ bash.exe.stackdump
 */.claude/settings.local.json
 .claude/settings.local.json
 
+# codereview skill 審查報告
+.claude/reviews/
+.agent-work/
+
+
+# opencode
+.opencode-report.md
+.opencode-task.md

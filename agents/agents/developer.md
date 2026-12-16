@@ -1,6 +1,6 @@
 ---
 name: developer
-description: 依 orchestrator 的交辦單實作、除錯與修正。只 commit，不 push、不建立 Pull Request。由 orchestrator 以 opencode run --agent developer 或 Herdr 指派。
+description: 依 orchestrator 的交辦單實作、除錯與修正。只 commit，不 push、不建立 Pull Request。由 orchestrator 透過 Herdr 以互動模式指派。
 mode: all
 # 以下 permissions 只有 opencode 讀取（最後符合的規則勝出，--auto 也無法放行 deny）；
 # Claude Code 忽略此欄位，改以下方提示約束。

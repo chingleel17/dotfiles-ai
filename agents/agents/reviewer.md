@@ -3,7 +3,7 @@ name: reviewer
 description: 依 orchestrator 指定的範圍做 code review，產出分級的審查報告；經分流核准後，在同一個 session 修正並自行複查。不 push、不建立 Pull Request。
 mode: all
 # 以下 permissions 只有 opencode 讀取：審查階段只能寫 .agent-work/。
-# 修正階段由 orchestrator 以同一個 session 改用 --agent developer 接續。
+# 修正階段由 orchestrator 把同一個 session 切換為 developer 角色後接續。
 # Claude Code 忽略此欄位，改以下方提示約束。
 permissions:
   - action: edit

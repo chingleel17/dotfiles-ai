@@ -13,7 +13,7 @@
    hc run --bg --name v2-archive --cwd D:\path\to\repo opencode "/opsx-archive <change> 需要同步時直接同步，不必詢問。不要 commit、不要 push。完成或卡住時用 hc send $env:HC_TERMINAL_ID 回報。"
    ```
 
-   - 以互動模式啟動，不要用 `-p` 等一次性輸出模式，agent 才能被觀察、引導並接受後續工作。例外見下方 OpenCode 的 `run`。
+   - **派任務一律用互動模式**，不要用 `opencode run`、`claude -p` 等一次性模式，agent 才能被觀察、引導並接受後續工作。唯一例外見下方「何時可以用 `run`」。
    - 除非有明確指派，不要讓子 agent 再啟動其他 agent。
    - Codex 必須加 `--no-daemon`。
 
@@ -23,9 +23,39 @@
 
 | 模式 | 前端記憶體 | herdr 狀態、恢復 | 何時用 |
 | --- | --- | --- | --- |
-| `opencode`（完整版，預設） | 約 230～310 MB | 有 | 一般派工、需要觀察或中途引導 |
-| `opencode mini --prompt "..."` | 約 160～210 MB | 無 | 同時開 3 個以上互動 agent，或使用者要求省記憶體 |
-| `opencode run --archived "..."` | 結束即釋放 | 以程序結束判斷完成 | 範圍明確、不需中途引導的一次性工作（產報告、批次檢查） |
+| `opencode`（完整版，預設） | 約 230～310 MB | 有 | 所有派工；需要指定角色時見下方 |
+| `opencode mini --agent <角色> --prompt "..."` | 約 160～210 MB | 無 | 只在使用者要求省記憶體時使用 |
+| `opencode run --archived "..."` | 結束即釋放 | 以程序結束判斷完成 | 只限唯讀的一次性查詢，見下方 |
+
+使用者要能在 Herdr 看到工作狀態，所以預設一律用完整版。
+
+#### 指定 agent 角色
+
+完整版沒有 `--agent` 參數，但可以先建立帶角色的 session 再開啟。**不要為了指定角色改用 `run` 或 `mini`。**
+
+```bash
+opencode api session.create -d '{"id":"ses_<英數字>","agent":"developer","title":"<標題>","location":{"directory":"D:/path/to/repo"}}'
+hc run --bg --name <名稱> --cwd D:/path/to/repo opencode --session ses_<英數字> --prompt "<任務>"
+```
+
+- session ID 自訂，必須以 `ses_` 開頭；`directory` 用斜線，並且與 `--cwd` 相同。
+- 中途切換角色：`opencode api session.switchAgent --param sessionID=ses_<英數字> -d '{"agent":"reviewer"}'`，再用 `hc send` 下指示。
+- 終端機結束後要接續，用同一個 `--session` 重新開啟。
+
+#### 何時可以用 `run`
+
+必須同時符合以下條件，否則用互動模式：
+
+- 只讀取，不修改檔案、不 commit（例如查網頁、查程式現況）。
+- 一次就有答案，不會需要補充指示、修正或接續。
+
+開發、修正、測試、壓測、審查，以及寫了交辦單的任務都不符合，一律用互動模式。使用者明確啟動的其他 skill（例如 `orchestrate`）另有規定時，依該 skill。
+
+#### 後續指示
+
+補充、修正或解除阻塞時，用 `hc send <t>` 送給**同一個** agent，不要另開新的 agent 重新讀取脈絡。因此任務驗收完成前不要 `hc kill`。
+
+#### 使用 mini 的注意事項
 
 mini 不會載入 `cli.json` 的介面插件，所以 `hc get` 的 `status` 一直是 null：herdr 不會顯示 working／idle／blocked、不會發出提醒，重開機後也不會自動恢復。用 mini 時必須照下面的做法補上：
 
