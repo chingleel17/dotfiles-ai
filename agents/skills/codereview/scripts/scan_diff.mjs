@@ -8,7 +8,8 @@
 //   node scan_diff.mjs --base main --target HEAD --format markdown
 
 import { spawnSync } from 'node:child_process';
-import { pathToFileURL } from 'node:url';
+import { realpathSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { rules } from './rules.mjs';
 
@@ -129,7 +130,8 @@ function main() {
   );
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+// skill 以 symlink 掛載：argv[1] 是連結路徑，import.meta.url 是實際路徑，須還原後再比對。
+if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try {
     main();
   } catch (error) {

@@ -89,6 +89,9 @@ node <skill-dir>/scripts/scan_diff.mjs --scope unstaged --format markdown
 node <skill-dir>/scripts/scan_diff.mjs --base main --target HEAD --format markdown
 ```
 
+The scanner always prints something, even when there is nothing to review. Treat
+empty output as a failed scan, not a clean result, and say so in the report.
+
 Then inspect every changed hunk with enough surrounding code to understand call
 sites, state transitions, error paths, and relevant tests. Review through three
 lenses:

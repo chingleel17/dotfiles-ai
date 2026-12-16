@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import { mkdtempSync, rmSync, symlinkSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { rules } from './rules.mjs';
@@ -79,6 +82,18 @@ test('Markdown 依優先序排序並跳脫表格分隔符號', () => {
 
 test('無效參數回報錯誤並以非零狀態結束', () => {
   const result = spawnSync(process.execPath, [script, '--scope', 'all'], { encoding: 'utf8' });
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /--scope 只接受/);
+});
+
+test('透過目錄連結執行時仍會進入主程式', (t) => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'scan-diff-'));
+  const link = path.join(dir, 'scripts');
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  // junction 在 Windows 不需開發人員模式，其他平台會忽略此參數
+  symlinkSync(path.dirname(script), link, 'junction');
+
+  const result = spawnSync(process.execPath, [path.join(link, 'scan_diff.mjs'), '--scope', 'all'], { encoding: 'utf8' });
   assert.equal(result.status, 1);
   assert.match(result.stderr, /--scope 只接受/);
 });
