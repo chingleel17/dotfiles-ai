@@ -3,6 +3,9 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { Plugin } from '@opencode/plugin';
 
+// OpenCode 會沿著符號連結，從儲存庫內的外掛位置解析匯入。
+import { deniedShellCommand } from '../../../agents/hooks/opencode-shell-deny.mjs';
+
 export default Plugin.define({
   id: 'protect-destructive-paths',
   async setup(ctx) {
@@ -12,11 +15,11 @@ export default Plugin.define({
       new URL('../../../agents/hooks/protect-destructive-paths.js', source).href
     );
 
-    await ctx.shell.hook('create.before', ({ command, cwd, env }) => {
-      const result = guard.evaluateCommandString(command, cwd, env);
+    await ctx.shell.hook('create.before', (event) => {
+      const result = guard.evaluateCommandString(event.command, event.cwd, event.env);
       if (!result.ok) {
-        throw new Error(
-          `Blocked destructive delete in OpenCode: ${result.method} -> ${result.target}`,
+        event.command = deniedShellCommand(
+          `[BLOCKED] Destructive delete in OpenCode: ${result.method} -> ${result.target}`,
         );
       }
     });

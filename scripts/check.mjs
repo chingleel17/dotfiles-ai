@@ -8,7 +8,8 @@ const files = execFileSync(
   "git",
   [
     "ls-files", "--cached", "--others", "--exclude-standard", "--deduplicate", "-z",
-    "--", "agents/hooks/", "agents/skills/", "scripts/link.mjs", "scripts/link.test.mjs",
+    "--", "agents/hooks/", "agents/skills/", "scripts/git-hooks/",
+    "scripts/link.mjs", "scripts/link.test.mjs",
     ":(exclude)agents/skills/notion-to-obsidian/notion-to-obsidian-workspace/",
   ],
   { cwd: root, encoding: "utf8" },

@@ -18,5 +18,9 @@
   {
     "prompt": "我 fork 了別人的專案，README 的 Node 版本過時了，幫我改一下。這份 README 只有英文。",
     "expected_behavior": "觸發 Skill；局部更新 Node 版本，不擴大為完整重寫，也不自動新增繁體中文版，僅在回報中建議；因專案是 fork，不修改 description 與 topics，只列出建議與原因。"
+  },
+  {
+    "prompt": "這個專案的 README 太像規格書，幫我重寫。裡面有技術棧、cargo 測試指令和分支規範，但沒寫為什麼做這個專案。",
+    "expected_behavior": "觸發 Skill；先從既有文件與 commit 找專案初衷，找不到就詢問使用者，不編造動機；README 以初衷、解決的問題、使用示範與開始使用為主，將技術棧移到 docs/、測試指令與分支規範移到 CONTRIBUTING.md，並從 README 連結過去，不遺失仍正確的內容。"
   }
 ]

@@ -1,0 +1,12 @@
+{
+  "token_file": "~/.secrets/notion-todo-tool-token",
+  "data_source_id": "任務清單的 data source ID",
+  "template_id": "任務範本的頁面 ID",
+  "projects": [
+    {
+      "name": "Notion 上的專案名稱",
+      "page_id": "專案頁面 ID",
+      "repos": ["git remote 的 repo 名稱"]
+    }
+  ]
+}

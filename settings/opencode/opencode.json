@@ -6,6 +6,8 @@
     { "action": "shell", "resource": "herdr.exe *", "effect": "allow" },
     { "action": "shell", "resource": "hc *", "effect": "allow" },
     { "action": "shell", "resource": "hc.exe *", "effect": "allow" },
-    { "action": "shell", "resource": "~/.agents/skills/herdr/references", "effect": "allow" }
+    { "action": "shell", "resource": "~/.agents/skills/herdr/references", "effect": "allow" },
+    { "action": "external_directory", "resource": "~/.secrets/*", "effect": "deny" },
+    { "action": "read", "resource": "~/.secrets/*", "effect": "deny" }
   ]
 }
