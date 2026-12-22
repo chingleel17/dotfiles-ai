@@ -1,0 +1,27 @@
+{
+  "$schema": "https://opencode.ai/v2/cli.json",
+  "plugins": [
+    "./herdr-opencode",
+    "./herdr-agent-resume"
+  ],
+  "theme": {
+    "name": "tokyonight"
+  },
+  "attention": {
+    "enabled": true,
+    "notifications": true,
+    "sound": true,
+    "volume": 0.4
+  },
+  "diffs": {
+    "wrap": "word"
+  },
+  "session": {
+    "sidebar": "auto",
+    "scrollbar": false,
+    "thinking": "show",
+    "permissions": "prompt",
+    "verbosity": "high"
+  },
+  "animations": true
+}

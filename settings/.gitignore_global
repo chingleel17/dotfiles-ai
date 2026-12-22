@@ -82,3 +82,5 @@ bash.exe.stackdump
 # opencode
 .opencode-report.md
 .opencode-task.md
+
+.worktree/

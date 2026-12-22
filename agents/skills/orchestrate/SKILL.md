@@ -90,8 +90,13 @@ grep -qxF '.agent-work/' "$exclude" 2>/dev/null || echo '.agent-work/' >> "$excl
 ```bash
 opencode api session.create -d '{"id":"ses_<task英數>dev","agent":"developer","title":"<task> dev","location":{"directory":"<repo>"}}'
 hc run --bg --outlive-parent --no-notify --name <task>-dev --cwd <repo> -- opencode --auto \
-  --session ses_<task英數>dev --prompt "讀 .agent-work/<task>/brief.md 並依內容執行"
+  --session ses_<task英數>dev
+hc wait <task>-dev --timeout 30
+opencode api session.get --param sessionID=ses_<task英數>dev   # 確認 agent 是 developer
+hc send <task>-dev "讀 .agent-work/<task>/brief.md 並依內容執行"
 ```
+
+- **不要用 `--prompt` 帶入任務**：它會把角色換回預設的 Build，developer 禁止 push 的權限也跟著失效。先開啟，等到 idle 並確認角色正確，再用 `hc send` 送出任務。角色不符時先用 `session.switchAgent` 切回。
 
 - `<repo>` 用斜線路徑（例如 `D:/path/to/repo`），兩處必須相同。
 - `--auto` 只核准沒有被明確 deny 的權限；developer agent 已經 deny push 與建立 Pull Request。
@@ -129,8 +134,13 @@ hc run --bg --outlive-parent --no-notify --name <task>-dev --cwd <repo> -- openc
    ```bash
    opencode api session.create -d '{"id":"ses_<task英數>rev","agent":"reviewer","title":"<task> review","location":{"directory":"<repo>"}}'
    hc run --bg --outlive-parent --no-notify --name <task>-rev --cwd <repo> -- opencode --auto \
-     --session ses_<task英數>rev --prompt "<同上>"
+     --session ses_<task英數>rev
+   hc wait <task>-rev --timeout 30
+   opencode api session.get --param sessionID=ses_<task英數>rev   # 確認 agent 是 reviewer
+   hc send <task>-rev "<同上>"
    ```
+
+   和 3.2 一樣不要用 `--prompt`，否則 reviewer 角色會失效。
 
 4. 等待完成後讀 `review.md`。
 

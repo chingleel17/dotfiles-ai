@@ -1,12 +1,29 @@
 ---
 name: herdr
-description: Operate Herdr terminals, panes, spaces, or agents (herdr-core `hc` / herdr-app, or the legacy `herdr` TUI). Use only when the user mentions Herdr, hc, or herdr-app, or asks to operate a Herdr-managed terminal, pane, space, or agent.
+description: 透過 Herdr（`hc`／herdr-app，或舊版 `herdr` TUI）把工作派給子代理，並操作終端機、窗格、Space 與 agent。使用者要求把工作交給別的代理時就必須先載入，即使沒有提到 Herdr：例如「幫我指派 opencode」「開 claude 去 review」「叫 codex 產圖」「派工」「派發」「指派去工作」「交給別人做」；提到 Herdr、hc、herdr-app 或要操作其終端機時也使用。不用於產品功能中的指派（例如指派審題帳號、指派每日任務）、使用者說要自己指派，或只是詢問 opencode、claude、codex 的設定與錯誤。
 compatibility: Requires hc / herdr-app (herdr-core stack) or the herdr CLI (legacy TUI).
 ---
 
 # Herdr
 
 Herdr 有兩套彼此獨立的產品，指令、ID 與環境變數都不通用。先判斷環境，再讀對應的參考檔。一律以本機 CLI 輸出為準，不要依賴記憶中的指令。
+
+## 派工預設流程
+
+使用者說「指派」「派工」「開 opencode／claude／codex 去做」時，意思是：**在 Herdr 開一個新的子代理，掛在目前這個 session 底下**。確認環境後（見「判斷執行環境」），herdr-core 的做法是：
+
+```bash
+hc run --bg --name <任務名> --cwd <repo> opencode --prompt "<任務>。完成或卡住時執行 hc send <自己的 HC_TERMINAL_ID 實際值> 回報。不要再啟動其他 agent。"
+```
+
+- **選哪個工具**：使用者有指定就照指定；沒指定時用 `opencode`，並在回報中說明。專案規範或記憶另有規定時依其規定。
+- **不要在背後用其他方式執行**：不用內建的 Agent 工具（包括其中的 `developer`、`reviewer`），也不用 `opencode run`、`claude -p`、`codex exec`。使用者會在 Herdr 看不到進度，也無法介入。唯讀的一次性查詢例外，見 core-app.md。
+- **新任務一律開新的子代理**：`hc send` 只送給本 session 自己建立、且正在做同一項任務的代理。`hc ls` 列出的其他代理即使閒置、在同一個專案，也是使用者的，除非使用者指名要用它。
+- **不要開成獨立的主視窗**：使用者沒有要求開分頁或分割時，不用 `herdr-app do tab.new`、`space.new`、`pane.split`，也不加 `--no-parent` 或 `--label herdr.space=...`。
+- 啟動後確認回應中的 `parent` 等於自己的 `HC_TERMINAL_ID`，並告訴使用者代理名稱與位址。
+- 自己就是被派出的子代理時，直接完成任務，不要再往下派工。
+
+指定角色、模型、等待與收尾的做法見 [references/core-app.md](references/core-app.md)。
 
 ## 兩套產品
 
@@ -41,7 +58,7 @@ Get-Command hc, herdr-app, herdr -ErrorAction SilentlyContinue
 ## 共通安全規則
 
 - 不要為了探索而執行單獨的 `herdr` 或 `herdr-app`：前者會啟動或附著 TUI，後者會開啟或喚起視窗。
-- 只控制、送輸入給自己建立的終端機或 pane；`hc ls`、`herdr agent list` 會列出使用者所有的工作，那些不是你的。
+- 只控制、送輸入給自己建立的終端機或 pane，使用者指名的除外；`hc ls`、`herdr agent list` 會列出使用者所有的工作，那些不是你的。
 - 不改變使用者的焦點：hc 背景工作用 `--bg`，herdr-app 加 `--focus false`，TUI 加 `--no-focus`。
 - `blocked` 表示需要人處理：先讀畫面，問題超出使用者已授權的範圍時，要先問使用者。不要用 `--force` 繞過權限決定。
 - Timeout、stalled 或 not_started 不代表沒送達：先讀輸出，不要盲目重送。

@@ -10,8 +10,12 @@
 2. 一律用 `--bg` 啟動，給名稱、明確的 cwd 與範圍，並把第一個任務直接放在 `run` 裡（對開機中的 agent 才 `send`，訊息可能會遺失）：
 
    ```powershell
-   hc run --bg --name v2-archive --cwd D:\path\to\repo opencode "/opsx-archive <change> 需要同步時直接同步，不必詢問。不要 commit、不要 push。完成或卡住時用 hc send $env:HC_TERMINAL_ID 回報。"
+   hc run --bg --name v2-archive --cwd D:\path\to\repo opencode --prompt "/opsx-archive <change> 需要同步時直接同步，不必詢問。不要 commit、不要 push。完成或卡住時用 hc send $env:HC_TERMINAL_ID 回報。"
    ```
+
+   - **opencode 的任務一定要用 `--prompt`**：位置參數會被當成目錄，程式會立即以 exit 1 結束。`claude`、`codex` 則直接把任務放在位置參數。
+   - 回報位址要在送出前展開成實際 ID（例如 `t14`）。放在單引號字串中不會展開，子代理執行時會變成送給它自己。
+   - `/` 開頭的任務用 PowerShell 啟動，避免 Git Bash 把它轉成路徑。
 
    - **派任務一律用互動模式**，不要用 `opencode run`、`claude -p` 等一次性模式，agent 才能被觀察、引導並接受後續工作。唯一例外見下方「何時可以用 `run`」。
    - 除非有明確指派，不要讓子 agent 再啟動其他 agent。
@@ -29,17 +33,23 @@
 
 使用者要能在 Herdr 看到工作狀態，所以預設一律用完整版。
 
-#### 指定 agent 角色
+#### 指定 agent 角色或模型
 
-完整版沒有 `--agent` 參數，但可以先建立帶角色的 session 再開啟。**不要為了指定角色改用 `run` 或 `mini`。**
+完整版沒有 `--agent` 和 `--model` 參數，但可以先建立帶角色、模型的 session 再開啟。**不要為了指定角色或模型改用 `run` 或 `mini`。**
 
 ```bash
-opencode api session.create -d '{"id":"ses_<英數字>","agent":"developer","title":"<標題>","location":{"directory":"D:/path/to/repo"}}'
-hc run --bg --name <名稱> --cwd D:/path/to/repo opencode --session ses_<英數字> --prompt "<任務>"
+opencode api session.create -d '{"id":"ses_<英數字>","agent":"developer","model":{"id":"<模型>","providerID":"openai","variant":"low"},"title":"<標題>","location":{"directory":"D:/path/to/repo"}}'
+hc run --bg --name <名稱> --cwd D:/path/to/repo opencode --session ses_<英數字>
+hc wait <名稱> --timeout 30
+hc send <名稱> "<任務>"
+opencode api session.get --param sessionID=ses_<英數字>   # 確認 agent 與 model
 ```
 
+- **這裡不要加 `--prompt`**：它會把 session 換回預設的 Build 角色與預設模型，角色的權限限制（例如禁止 push）也跟著失效（2026-12-22 實測）。先開啟，等到 idle 再 `hc send`，才會保留設定。
+- 只需要角色時省略 `model`，只需要模型時省略 `agent`。模型名稱用 `opencode models` 查。
+
 - session ID 自訂，必須以 `ses_` 開頭；`directory` 用斜線，並且與 `--cwd` 相同。
-- 中途切換角色：`opencode api session.switchAgent --param sessionID=ses_<英數字> -d '{"agent":"reviewer"}'`，再用 `hc send` 下指示。
+- 中途切換角色：`opencode api session.switchAgent --param sessionID=ses_<英數字> -d '{"agent":"reviewer"}'`，再用 `hc send` 下指示。切換模型用 `session.switchModel`，內容為 `{"model":{...}}`。
 - 終端機結束後要接續，用同一個 `--session` 重新開啟。
 
 #### 何時可以用 `run`
@@ -100,8 +110,9 @@ herdr-app commands               # 確認指令與參數格式
 herdr-app do tab.new --name "v2 archive" --argv '["opencode"]' --task "..." --focus false
 ```
 
+- 用 `herdr-app` 開的代理是獨立分頁，不是目前 session 的子代理；一般派工請用 `hc run --bg`。
 - 新的 space 和 tab 會立刻顯示，只在使用者要求時才建立，並且一律取有意義的名稱。
-- 由 hc 啟動的終端機加上 `herdr.space=<id>` label 後會出現在視窗中；沒有 label 的背景 worker 會保持隱藏。
+- 由 hc 啟動的終端機加上 `herdr.space=<id>` label 後會變成視窗中的獨立分頁，只在使用者要求時才加；沒有 label 的子代理不會占用分頁，會列在目前 session 底下。
 - 關閉 pane、tab 或 space 會結束其中的終端機。
 
 ## 錯誤與 exit code
