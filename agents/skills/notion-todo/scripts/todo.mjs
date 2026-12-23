@@ -16,30 +16,34 @@ const MAX_RETRIES = 3;
 
 const USAGE = `用法：node todo.mjs <指令> [選項]
 
-  list                       列出目前 repo 所屬專案的未完成任務
+  list                       列出目前 repo 所屬專案的未完成任務，不含「停止」
     --project <名稱|repo>    指定專案
     --all                    不限專案
     --status <open|done|all> 預設 open
-    --state <項目狀態>       只列出該狀態，例如 進行中、待驗收
+    --state <項目狀態>       只列出該狀態，例如 進行中、待驗收、停止
     --json                   輸出 JSON
 
-  show <ID>                  顯示任務欄位、內文，以及來源提到它的其他任務
+  show <ID>                  顯示任務欄位、內文、前置與後續任務，以及來源提到它的其他任務
 
   add <標題> --source <出處> --body-file <檔案> --related <ID,ID|none>
       --state <待規劃|可執行> --priority <優先順序> --due <YYYY-MM-DD>
                              新增任務；同專案已有相同標題的未完成任務時不新增
     --project <名稱|repo>
+    --blocked-by <ID,ID>     前置任務，未完成前這筆不能結案
     --type --difficulty --effort
 
   start <ID> --by <agent>    接手任務，狀態改為進行中並記錄接手者、repo、分支與時間
     --plan                   接手「待規劃」的任務，只做規劃
     --force                  略過狀態檢查，例如接手已中斷的任務
 
-  done <ID> [--pr <網址>]     標記完成，並連結當天的工作日誌
+  done <ID> [--pr <網址>]     標記完成，並連結當天的工作日誌；前置任務未完成時拒絕
+    --force                  略過前置任務檢查
 
   update <ID>                修改任務
     --title --source --priority --type --difficulty --effort --due --state <項目狀態>
                              改為待規劃、可執行、停止時會清除接手者
+    --blocked-by <ID,ID>     加入前置任務，保留原有的
+    --unblock <ID,ID>        移除前置任務
     --body-file <檔案>       把內文加入對應段落，保留原有內容
     --replace                改為取代檔案中有寫到的段落
 
@@ -54,7 +58,8 @@ const SELECT_FIELDS = {
 };
 const WORK_LOG_FIELD = '📝 工作日誌紀錄表';
 const CLAIM_FIELD = '接手者';
-const STATE = { planning: '待規劃', ready: '可執行', active: '進行中', review: '待驗收' };
+const BLOCKER_FIELD = '前置任務';
+const STATE = { planning: '待規劃', ready: '可執行', active: '進行中', review: '待驗收', stopped: '停止' };
 const ADD_DEFAULTS = { type: '調整', difficulty: '普通', effort: '1hr-2hr' };
 const ADD_REQUIRED = {
   source: '註明出處',
@@ -70,11 +75,11 @@ const bool = { type: 'boolean' };
 const FIELD_OPTIONS = { source: str, priority: str, type: str, difficulty: str, effort: str, due: str, 'body-file': str };
 const COMMANDS = {
   list: { project: str, all: bool, status: str, state: str, json: bool },
-  add: { project: str, state: str, related: str, ...FIELD_OPTIONS },
+  add: { project: str, state: str, related: str, 'blocked-by': str, ...FIELD_OPTIONS },
   show: {},
   start: { by: str, plan: bool, force: bool },
-  done: { pr: str },
-  update: { title: str, state: str, replace: bool, ...FIELD_OPTIONS },
+  done: { pr: str, force: bool },
+  update: { title: str, state: str, replace: bool, 'blocked-by': str, unblock: str, ...FIELD_OPTIONS },
 };
 
 // ---------------------------------------------------------------- 純函式
@@ -156,6 +161,7 @@ export function buildFilter({ projectId, status = 'open', state }) {
   if (projectId) filters.push({ property: '所屬專案', relation: { contains: projectId } });
   if (status !== 'all') filters.push({ property: 'Done', checkbox: { equals: status === 'done' } });
   if (state) filters.push({ property: '項目狀態', status: { equals: state } });
+  else if (status === 'open') filters.push({ property: '項目狀態', status: { does_not_equal: STATE.stopped } });
   return filters.length ? { and: filters } : undefined;
 }
 
@@ -227,12 +233,20 @@ export function toTask(page) {
   };
 }
 
+// 停止不等於完成：前提可能已消失或改由別的任務處理，要由人確認後移除或改連。
+const formatBlocker = (t) => `${t.id}${t.state === STATE.stopped ? '（停止，需確認）' : ''}`;
+
 export const formatTask = (t) =>
-  [t.id, t.title, t.state, t.priority, t.due && `截止 ${t.due}`, t.claim && `接手 ${t.claim}`, t.source && `來源 ${t.source}`].filter(Boolean).join(' | ');
+  [t.id, t.title, t.state, t.priority, t.due && `截止 ${t.due}`, t.claim && `接手 ${t.claim}`,
+    t.waitingFor?.length && `等待 ${t.waitingFor.map(formatBlocker).join('、')}`, t.source && `來源 ${t.source}`].filter(Boolean).join(' | ');
 
 export const dueWarnings = (task, related) => related
   .filter((r) => !['完成', '停止'].includes(r.state) && r.due && task.due > r.due)
   .map((r) => `注意：期限晚於相關任務 ${r.id}（${r.due}）；若會影響它，請提前這筆或延後 ${r.id}`);
+
+export const blockerDueWarnings = (task, blockers) => blockers
+  .filter((b) => !['完成', STATE.stopped].includes(b.state) && task.due && b.due && task.due < b.due)
+  .map((b) => `注意：期限早於前置任務 ${b.id}（${b.due}）；請延後這筆或提前 ${b.id}`);
 
 // ---------------------------------------------------------------- Notion API
 
@@ -303,6 +317,7 @@ export function createClient({ token, dataSourceId, templateId, fetch = globalTh
       request('POST', '/pages', {
         parent: { type: 'data_source_id', data_source_id: dataSourceId }, properties, markdown, markdown_version: 'v2',
       }),
+    page: (pageId) => request('GET', `/pages/${pageId}`),
     readBody,
     template: () => readBody(templateId),
     updateBody: (pageId, change) =>
@@ -335,6 +350,73 @@ export async function listTasks(client, { projectId, status, state }) {
   return (await client.query(buildFilter({ projectId, status, state }))).map(toTask);
 }
 
+const blockerRefs = (page) => page.properties[BLOCKER_FIELD]?.relation ?? [];
+
+export async function listWithBlockers(client, options) {
+  const pages = await client.query(buildFilter(options));
+  if (!pages.some((page) => blockerRefs(page).length)) return pages.map(toTask);
+  // 前置可能是其他專案或已停止的任務，不能只用列表結果比對，否則會誤判為已完成。
+  const unfinished = await client.query({ property: 'Done', checkbox: { equals: false } });
+  const byId = new Map(unfinished.map((page) => [page.id, toTask(page)]));
+  return pages.map((page) => {
+    const waitingFor = page.properties.Done.checkbox ? []
+      : blockerRefs(page).map((ref) => byId.get(ref.id)).filter(Boolean).map(({ id, state }) => ({ id, state }));
+    return { ...toTask(page), ...(waitingFor.length && { waitingFor }) };
+  });
+}
+
+function assertBlockerField(properties) {
+  if (!properties[BLOCKER_FIELD]) throw new Error(`任務清單沒有「${BLOCKER_FIELD}」關聯欄位，請先在 Notion 新增`);
+}
+
+function blockerIds(page) {
+  // Notion 的頁面回應最多附 25 筆關聯；不完整時寫回會刪掉其餘關聯。
+  if (page.properties[BLOCKER_FIELD]?.has_more) throw new Error(`${toTask(page).id} 的前置任務超過 25 筆，請直接在 Notion 處理`);
+  return blockerRefs(page).map((ref) => ref.id);
+}
+
+async function readBlockers(client, page) {
+  const blockers = [];
+  for (const id of blockerIds(page)) blockers.push(toTask(await client.page(id)));
+  return blockers;
+}
+
+const unfinishedOnly = (tasks) => tasks.filter((t) => t.state !== '完成');
+
+const queryFollowers = async (client, page) => (page.properties[BLOCKER_FIELD]
+  ? client.query({ property: BLOCKER_FIELD, relation: { contains: page.id } }) : []);
+
+async function assertNoCycle(client, page, blockers) {
+  const visited = new Set();
+  const queue = [...blockers];
+  while (queue.length) {
+    const current = queue.shift();
+    if (current.id === page.id) throw new Error(`${toTask(page).id} 不能依賴自己，或形成循環依賴`);
+    if (visited.has(current.id)) continue;
+    visited.add(current.id);
+    for (const id of blockerIds(current)) if (!visited.has(id)) queue.push(await client.page(id));
+  }
+}
+
+async function findPages(client, ids) {
+  const pages = [];
+  for (const id of ids) pages.push(await client.findById(id));
+  return pages;
+}
+
+async function changeBlockers(client, page, blockedBy, unblock) {
+  assertBlockerField(page.properties);
+  const added = await findPages(client, blockedBy);
+  const removed = await findPages(client, unblock);
+  const ids = blockerIds(page);
+  for (const target of removed) {
+    if (!ids.includes(target.id)) throw new Error(`${toTask(target).id} 不是 ${toTask(page).id} 的前置任務`);
+  }
+  await assertNoCycle(client, page, added);
+  const kept = ids.filter((id) => !removed.some((target) => target.id === id));
+  return { relation: [...new Set([...kept, ...added.map((target) => target.id)])].map((id) => ({ id })) };
+}
+
 // 相關 ID 記在來源欄位，讓舊任務能反查之後新增、可能改變它前提的任務。
 async function findReferences(client, id) {
   const pages = await client.query({ property: '來源', rich_text: { contains: id } });
@@ -342,20 +424,24 @@ async function findReferences(client, id) {
   return pages.map(toTask).filter((t) => t.id !== id && exact.test(t.source ?? ''));
 }
 
-export async function addTask(client, { projectId, title, body, related = [], ...values }) {
+export async function addTask(client, { projectId, title, body, related = [], blockedBy = [], ...values }) {
   if (![STATE.planning, STATE.ready].includes(values.state)) {
     throw new Error(`新增任務的狀態只能是 ${STATE.planning} 或 ${STATE.ready}`);
   }
-  const relatedTasks = [];
-  for (const id of related) relatedTasks.push(toTask(await client.findById(id)));
+  const relatedTasks = (await findPages(client, related.filter((id) => !blockedBy.includes(id)))).map(toTask);
+  const blockerPages = await findPages(client, blockedBy);
+  const blockers = blockerPages.map(toTask);
   const source = relatedTasks.length
     ? `${values.source}（相關 ${relatedTasks.map((t) => t.id).join('、')}）`
     : values.source;
   // API 套用範本時不能同時帶內文，所以先讀範本、填入內容後再建立。
   const markdown = fillTemplate(await client.template(), body);
+  const schema = await client.schema();
+  if (blockers.length) assertBlockerField(schema);
   const properties = {
-    ...buildProperties({ ...ADD_DEFAULTS, ...values, source, title }, await client.schema()),
+    ...buildProperties({ ...ADD_DEFAULTS, ...values, source, title }, schema),
     '所屬專案': { relation: [{ id: projectId }] },
+    ...(blockers.length && { [BLOCKER_FIELD]: { relation: blockerPages.map(({ id }) => ({ id })) } }),
   };
   const key = normalizeTitle(title);
   const sameTitle = async () =>
@@ -366,12 +452,12 @@ export async function addTask(client, { projectId, title, body, related = [], ..
   if (open) return { created: false, task: open };
 
   try {
-    return { created: true, task: toTask(await client.create(properties, markdown)), previous: matches[0], relatedTasks };
+    return { created: true, task: toTask(await client.create(properties, markdown)), previous: matches[0], relatedTasks, blockers };
   } catch (error) {
     if (!error.ambiguous) throw error;
     // 回應遺失時任務可能已建立，先查詢再決定，避免重複。
     const task = (await sameTitle()).find((t) => t.state !== '完成');
-    if (task) return { created: true, task, previous: matches[0], relatedTasks };
+    if (task) return { created: true, task, previous: matches[0], relatedTasks, blockers };
     throw new Error(`${error.message}。無法確認是否已新增，重試前請先執行 list 檢查`);
   }
 }
@@ -387,18 +473,31 @@ export async function startTask(client, id, { by, place, plan = false, force = f
   if (task.state !== expected && !force) {
     throw new Error(`${task.id} 目前是「${task.state}」${task.claim ? `（接手 ${task.claim}）` : ''}，不是「${expected}」，未接手`);
   }
+  const blockers = unfinishedOnly(await readBlockers(client, page));
   const claim = [by.trim(), place, taipeiDateTime().slice(0, 16).replace('T', ' ')].filter(Boolean).join(' · ');
   const updated = await client.update(page.id, {
     '項目狀態': { status: { name: STATE.active } },
     [CLAIM_FIELD]: { rich_text: richText(claim) },
   });
-  return { task: toTask(updated), references: await findReferences(client, task.id) };
+  return { task: toTask(updated), blockers, references: await findReferences(client, task.id) };
 }
 
-export async function completeTask(client, id, { pr } = {}) {
+export async function completeTask(client, id, { pr, force = false } = {}) {
   if (pr !== undefined) assertUrl(pr);
   const page = await client.findById(id);
   const already = page.properties.Done.checkbox;
+  const blockers = already || force ? [] : unfinishedOnly(await readBlockers(client, page));
+  if (blockers.length) {
+    throw new Error(`${toTask(page).id} 的前置任務未完成：${blockers.map(formatBlocker).join('、')}，未結案`);
+  }
+  // 寫入前先查好，避免已結案卻因後續查詢失敗而回報錯誤。
+  const unblocked = [];
+  for (const follower of already ? [] : await queryFollowers(client, page)) {
+    const task = toTask(follower);
+    if (['完成', STATE.stopped].includes(task.state)) continue;
+    const others = unfinishedOnly(await readBlockers(client, follower)).filter((t) => t.id !== toTask(page).id);
+    if (!others.length) unblocked.push(task);
+  }
   const now = new Date();
   // 等同 Notion 的完成按鈕；API 無法觸發按鈕，按鈕動作有異動時這裡要同步調整。
   const logs = already ? [] : await client.findWorkLogs(taipeiDate(now));
@@ -411,23 +510,31 @@ export async function completeTask(client, id, { pr } = {}) {
     ...clearClaim(page),
   };
   const result = Object.keys(properties).length ? await client.update(page.id, properties) : page;
-  return { already, task: toTask(result), workLogLinked, workLogCount: logs.length };
+  return { already, task: toTask(result), workLogLinked, workLogCount: logs.length, unblocked };
 }
 
 export async function showTask(client, id) {
   const page = await client.findById(id);
   const task = toTask(page);
-  return { task, body: await client.readBody(page.id), references: await findReferences(client, task.id) };
+  return {
+    task,
+    body: await client.readBody(page.id),
+    blockers: await readBlockers(client, page),
+    followers: (await queryFollowers(client, page)).map(toTask),
+    references: await findReferences(client, task.id),
+  };
 }
 
-export async function updateTask(client, id, { body, replace = false, ...values }) {
+export async function updateTask(client, id, { body, replace = false, blockedBy = [], unblock = [], ...values }) {
   if (replace && body === undefined) throw new Error('--replace 必須搭配 --body-file');
   if (values.state === STATE.active) throw new Error(`改為「${STATE.active}」請用 start，才會記錄接手者`);
   const hasFields = Object.keys(values).length > 0;
-  if (!hasFields && body === undefined) throw new Error('沒有指定要修改的欄位');
-  const properties = hasFields ? buildProperties(values, await client.schema()) : undefined;
+  const hasBlockers = blockedBy.length + unblock.length > 0;
+  if (!hasFields && !hasBlockers && body === undefined) throw new Error('沒有指定要修改的欄位');
+  const properties = hasFields ? buildProperties(values, await client.schema()) : {};
   const page = await client.findById(id);
   if (values.state && values.state !== STATE.review) Object.assign(properties, clearClaim(page));
+  if (hasBlockers) properties[BLOCKER_FIELD] = await changeBlockers(client, page, blockedBy, unblock);
   if (body !== undefined) {
     const current = await client.readBody(page.id);
     const toUpdates = replace ? sectionReplacements : sectionUpdates;
@@ -436,7 +543,9 @@ export async function updateTask(client, id, { body, replace = false, ...values 
       : { type: 'insert_content', insert_content: { content: fillTemplate(await client.template(), body) } });
     if (warnings?.length) throw new Error('部分段落沒有更新成功，請用 show 檢查內文');
   }
-  return toTask(properties ? await client.update(page.id, properties) : page);
+  const updated = Object.keys(properties).length ? await client.update(page.id, properties) : page;
+  const checkDue = hasBlockers || values.due !== undefined;
+  return { task: toTask(updated), blockers: checkDue ? unfinishedOnly(await readBlockers(client, updated)) : [] };
 }
 
 // ---------------------------------------------------------------- 執行環境
@@ -482,11 +591,13 @@ function currentRepo() {
   }
 }
 
-function printReferences(references) {
-  if (!references.length) return;
-  console.log('\n以下任務的來源提到這筆，動手前先確認前提是否已改變：');
-  for (const task of references) console.log(`- ${formatTask(task)}`);
+function printTasks(heading, tasks) {
+  if (!tasks.length) return;
+  console.log(`\n${heading}：`);
+  for (const task of tasks) console.log(`- ${formatTask(task)}`);
 }
+
+const printReferences = (references) => printTasks('以下任務的來源提到這筆，動手前先確認前提是否已改變', references);
 
 function currentPlace() {
   try {
@@ -512,9 +623,13 @@ async function main(argv) {
     }
     values.related = parseRelated(values.related);
   }
+  for (const key of ['blocked-by', 'unblock']) {
+    if (values[key] !== undefined) values[key] = parseRelated(values[key]);
+  }
   if (command === 'start' && !values.by?.trim()) throw new Error('start 必須用 --by 註明接手的 agent');
 
-  const { project: projectName, 'body-file': bodyFile, ...fields } = values;
+  const { project: projectName, 'body-file': bodyFile, 'blocked-by': blockedBy, ...fields } = values;
+  if (blockedBy) fields.blockedBy = blockedBy;
   if (bodyFile) fields.body = readFileSync(bodyFile, 'utf8').replace(/^\uFEFF/, '');
 
   const config = loadConfig();
@@ -526,12 +641,12 @@ async function main(argv) {
     : undefined;
 
   if (command === 'list') {
-    const tasks = await listTasks(client, { projectId: project?.page_id, status: values.status, state: values.state });
+    const tasks = await listWithBlockers(client, { projectId: project?.page_id, status: values.status, state: values.state });
     if (values.json) return console.log(JSON.stringify(tasks, null, 2));
     console.log(`${project?.name ?? '全部專案'}：${tasks.length} 筆`);
     for (const task of tasks) console.log(formatTask(task));
   } else if (command === 'add') {
-    const { created, task, previous, relatedTasks } = await addTask(client, {
+    const { created, task, previous, relatedTasks, blockers } = await addTask(client, {
       ...fields, projectId: project.page_id, title: positionals[0],
     });
     console.log(`${created ? '已新增' : '已存在，未新增'}：${formatTask(task)}`);
@@ -541,21 +656,34 @@ async function main(argv) {
       for (const related of relatedTasks) console.log(`- ${formatTask(related)}`);
       for (const warning of dueWarnings(task, relatedTasks)) console.log(warning);
     }
+    if (created) {
+      printTasks('前置任務', blockers);
+      for (const warning of blockerDueWarnings(task, blockers)) console.log(warning);
+    } else if (blockedBy?.length) {
+      console.log(`前置任務未寫入；需要時用 update ${task.id} --blocked-by`);
+    }
   } else if (command === 'show') {
-    const { task, body, references } = await showTask(client, positionals[0]);
+    const { task, body, blockers, followers, references } = await showTask(client, positionals[0]);
     console.log([formatTask(task), task.pr && `PR ${task.pr}`, task.url, '', body.trim() || '（沒有內文）'].filter((v) => v !== null).join('\n'));
+    printTasks('前置任務', blockers);
+    printTasks('後續任務', followers);
     printReferences(references);
   } else if (command === 'start') {
-    const { task, references } = await startTask(client, positionals[0], { ...fields, place: currentPlace() });
+    const { task, blockers, references } = await startTask(client, positionals[0], { ...fields, place: currentPlace() });
     console.log(`已接手：${formatTask(task)}`);
+    printTasks('前置任務尚未完成，這筆還不能結案', blockers);
     printReferences(references);
   } else if (command === 'done') {
-    const { already, task, workLogLinked, workLogCount } = await completeTask(client, positionals[0], fields);
+    const { already, task, workLogLinked, workLogCount, unblocked } = await completeTask(client, positionals[0], fields);
     console.log(`${already ? '先前已完成' : '已完成'}：${formatTask(task)}`);
     if (workLogLinked) console.log('已連結今天的工作日誌');
     else if (!already) console.log(`注意：今天的工作日誌有 ${workLogCount} 頁，未連結，請手動處理`);
+    printTasks('以下任務的前置已全部完成，確認是否可以動工或結案', unblocked);
   } else {
-    console.log(`已更新：${formatTask(await updateTask(client, positionals[0], fields))}`);
+    const { task, blockers } = await updateTask(client, positionals[0], fields);
+    console.log(`已更新：${formatTask(task)}`);
+    printTasks('未完成的前置任務', blockers);
+    for (const warning of blockerDueWarnings(task, blockers)) console.log(warning);
   }
 }
 

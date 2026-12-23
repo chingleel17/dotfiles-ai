@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-  addTask, buildFilter, buildProperties, completeTask, createClient, dueWarnings, fillTemplate, findProject, formatTask,
-  normalizeTitle, parseId, parseRelated, parseSections, repoNameFromRemote, sectionReplacements, showTask, startTask, taipeiDate,
+  addTask, blockerDueWarnings, buildFilter, buildProperties, completeTask, createClient, dueWarnings, fillTemplate, findProject, formatTask,
+  listWithBlockers, normalizeTitle, parseId, parseRelated, parseSections, repoNameFromRemote, sectionReplacements, showTask, startTask, taipeiDate,
   taipeiDateTime, updateTask,
 } from './todo.mjs';
 
@@ -14,6 +14,7 @@ const schema = {
   '所需時間': select('1hr-2hr', '2-4hr'),
   '項目狀態': { type: 'status', status: { options: ['待規劃', '可執行', '進行中', '待驗收', '停止'].map((name) => ({ name })) } },
   '📝 工作日誌紀錄表': { type: 'relation', relation: { data_source_id: 'logs' } },
+  '前置任務': { type: 'relation', relation: { data_source_id: 'ds' } },
 };
 
 const workLog = (id, date) => ({
@@ -21,7 +22,7 @@ const workLog = (id, date) => ({
   properties: { '名稱': { type: 'title', title: [{ type: 'mention', mention: { type: 'date', date: { start: date } } }, { type: 'text' }] } },
 });
 
-const page = (number, title, done = false, { state = '可執行', claim = '', source = '', due = null } = {}) => ({
+const page = (number, title, done = false, { state = '可執行', claim = '', source = '', due = null, blockedBy = [], project = 'p1' } = {}) => ({
   id: `page-${number}`,
   url: `https://example.test/${number}`,
   properties: {
@@ -34,6 +35,8 @@ const page = (number, title, done = false, { state = '可執行', claim = '', so
     '接手者': { rich_text: claim ? [{ plain_text: claim }] : [] },
     '來源': { rich_text: source ? [{ plain_text: source }] : [] },
     PR: { url: null },
+    '所屬專案': { relation: [{ id: project }] },
+    '前置任務': { relation: blockedBy.map((n) => ({ id: `page-${n}` })), has_more: false },
   },
 });
 
@@ -42,6 +45,19 @@ const body = '# 背景\n說明';
 const required = { source: 's', state: '可執行', priority: '優先', due: '2026-12-25', body };
 
 const reply = (status, body, headers = {}) => new Response(JSON.stringify(body), { status, headers });
+
+function matches(p, filter) {
+  if (!filter) return true;
+  if (filter.and) return filter.and.every((f) => matches(p, f));
+  const value = p.properties[filter.property];
+  if (filter.unique_id) return value.unique_id.number === filter.unique_id.equals;
+  if (filter.rich_text) return value.rich_text.some((t) => t.plain_text.includes(filter.rich_text.contains));
+  if (filter.relation) return value.relation.some((ref) => ref.id === filter.relation.contains);
+  if (filter.checkbox) return value.checkbox === filter.checkbox.equals;
+  if (filter.status?.equals) return value.status.name === filter.status.equals;
+  if (filter.status?.does_not_equal) return value.status.name !== filter.status.does_not_equal;
+  throw new Error(`fakeNotion 不支援的篩選：${JSON.stringify(filter)}`);
+}
 
 // 以記憶體內的頁面模擬 Notion；onCreate 可模擬建立失敗。
 function fakeNotion(pages, { onCreate, bodies = {}, warnings, logs = [workLog('log-old', '2020-01-01'), workLog('log-today', taipeiDate())], properties = schema } = {}) {
@@ -57,12 +73,10 @@ function fakeNotion(pages, { onCreate, bodies = {}, warnings, logs = [workLog('l
     }
     if (route === '/data_sources/logs/query') return reply(200, { results: logs, has_more: false });
     if (route.endsWith('/query')) {
-      const number = data.filter?.unique_id?.equals;
-      const mention = data.filter?.rich_text?.contains;
-      const results = pages.filter((p) => (number ? p.properties.ID.unique_id.number === number
-        : !mention || p.properties['來源'].rich_text.some((t) => t.plain_text.includes(mention))));
+      const results = pages.filter((p) => matches(p, data.filter));
       return reply(200, { results, has_more: false });
     }
+    if (method === 'GET' && route.startsWith('/pages/')) return reply(200, pages.find((p) => route === `/pages/${p.id}`));
     if (method === 'GET') return reply(200, { properties });
     if (method === 'POST') {
       const created = page(900, data.properties['任務名稱'].title[0].text.content);
@@ -109,7 +123,10 @@ test('解析 ID', () => {
 
 test('篩選條件依專案與狀態組合', () => {
   assert.equal(buildFilter({ status: 'all' }), undefined);
-  assert.deepEqual(buildFilter({}), { and: [{ property: 'Done', checkbox: { equals: false } }] });
+  assert.deepEqual(buildFilter({}), { and: [
+    { property: 'Done', checkbox: { equals: false } }, { property: '項目狀態', status: { does_not_equal: '停止' } },
+  ] });
+  assert.deepEqual(buildFilter({ state: '停止' }).and[1], { property: '項目狀態', status: { equals: '停止' } });
   assert.equal(buildFilter({ projectId: 'p1', status: 'done' }).and.length, 2);
   assert.throws(() => buildFilter({ status: 'x' }), /--status/);
 });
@@ -330,4 +347,75 @@ test('取代需要內文，且部分段落未更新時報錯', async () => {
   const { client } = fakeNotion([page(5, '任務')], { bodies: { 'page-5': '# 背景\n\n舊' }, warnings: [{ code: 'no_match' }] });
   await assert.rejects(updateTask(client, '5', { replace: true }), /--body-file/);
   await assert.rejects(updateTask(client, '5', { body, replace: true }), /沒有更新成功/);
+});
+
+const blockersOf = (call) => call.data.properties['前置任務'].relation.map((ref) => ref.id);
+
+test('列表標示未完成的前置，包含停止與其他專案的任務', async () => {
+  const { client } = fakeNotion([
+    page(1, 'A', false, { blockedBy: [2, 3, 4] }), page(2, '停止', false, { state: '停止' }),
+    page(3, '他案', false, { project: 'p2' }), page(4, '完成', true),
+  ]);
+  const tasks = await listWithBlockers(client, { projectId: 'p1' });
+  assert.deepEqual(tasks.map((t) => t.id), ['TODO-1']);
+  assert.match(formatTask(tasks[0]), /等待 TODO-2（停止，需確認）、TODO-3$/);
+});
+
+test('新增時寫入前置任務，重複列在相關的以前置為準', async () => {
+  const { client, writes } = fakeNotion([page(5, '前置', false, { due: '2026-12-26' })]);
+  const { task, blockers, relatedTasks } = await addTask(client, { projectId: 'p1', title: '新', ...required, related: [5], blockedBy: [5] });
+  assert.deepEqual(blockersOf(writes()[0]), ['page-5']);
+  assert.deepEqual(relatedTasks, []);
+  assert.match(blockerDueWarnings({ ...task, due: '2026-12-25' }, blockers)[0], /早於前置任務 TODO-5/);
+  assert.deepEqual(blockerDueWarnings({ ...task, due: '2026-12-26' }, blockers), []);
+});
+
+test('更新前置時保留原有關聯，可單獨移除', async () => {
+  const { client, writes } = fakeNotion([page(1, 'A', false, { blockedBy: [2] }), page(2, 'B'), page(3, 'C')]);
+  await updateTask(client, '1', { blockedBy: [3] });
+  await updateTask(client, '1', { blockedBy: [3], unblock: [2] });
+  assert.deepEqual(writes().map(blockersOf), [['page-2', 'page-3'], ['page-3']]);
+});
+
+test('前置檢查失敗時不寫入內文與欄位', async () => {
+  const pages = [page(1, 'A'), page(2, 'B', false, { blockedBy: [3] }), page(3, 'C', false, { blockedBy: [1] })];
+  const { client, writes } = fakeNotion(pages);
+  await assert.rejects(updateTask(client, '1', { body, blockedBy: [2] }), /循環/);
+  await assert.rejects(updateTask(client, '1', { body, blockedBy: [1] }), /依賴自己/);
+  await assert.rejects(updateTask(client, '1', { body, unblock: [2] }), /不是 TODO-1 的前置任務/);
+  pages[0].properties['前置任務'].has_more = true;
+  await assert.rejects(updateTask(client, '1', { body, blockedBy: [2] }), /超過 25 筆/);
+  delete pages[0].properties['前置任務'];
+  await assert.rejects(updateTask(client, '1', { body, blockedBy: [2] }), /請先在 Notion 新增/);
+  assert.equal(writes().length, 0);
+});
+
+test('前置未完成時可接手但不能結案，--force 可略過，已完成的可補 PR', async () => {
+  const { client, writes } = fakeNotion([
+    page(1, 'A', false, { blockedBy: [2] }), page(2, 'B', false, { state: '待驗收' }), page(3, 'C', true, { blockedBy: [2] }),
+  ]);
+  await assert.rejects(completeTask(client, '1'), /前置任務未完成：TODO-2/);
+  assert.equal(writes().length, 0);
+  assert.deepEqual((await startTask(client, '1', { by: 'claude' })).blockers.map((t) => t.id), ['TODO-2']);
+  await completeTask(client, '1', { force: true });
+  await completeTask(client, '3', { pr: 'https://example.test/pr/1' });
+  assert.equal(writes().length, 3);
+});
+
+test('完成時只提示前置已全部完成的後續任務', async () => {
+  const { client } = fakeNotion([
+    page(1, '最後一個'), page(2, '未完成'), page(3, '已完成', true),
+    page(4, '可動工', false, { blockedBy: [1, 3] }), page(5, '仍等待', false, { blockedBy: [1, 2] }),
+    page(6, '停止', false, { state: '停止', blockedBy: [1] }),
+  ]);
+  assert.deepEqual((await completeTask(client, '1')).unblocked.map((t) => t.id), ['TODO-4']);
+});
+
+test('顯示前置與後續任務；沒有欄位時照常顯示', async () => {
+  const pages = [page(1, 'A', false, { blockedBy: [2] }), page(2, 'B', true), page(3, 'C', false, { blockedBy: [1] })];
+  const { client } = fakeNotion(pages);
+  const shown = await showTask(client, '1');
+  assert.deepEqual([shown.blockers, shown.followers].map((list) => list.map((t) => t.id)), [['TODO-2'], ['TODO-3']]);
+  delete pages[1].properties['前置任務'];
+  assert.deepEqual((await showTask(client, '2')).followers, []);
 });
