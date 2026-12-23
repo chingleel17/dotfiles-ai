@@ -13,7 +13,7 @@
 | `frontend-design` | 產生高設計品質的前端介面，避免通用 AI 風格 | 要求建立網頁元件、landing page、儀表板或美化 Web UI |
 | `generate-commit-message` | 分析 staged 變更，產生符合專案規範的繁體中文 commit message | 要求撰寫 commit message 或提交目前 staged changes |
 | `herdr` | 透過 Herdr 把工作派給子代理，並操作終端機、窗格、Space 與 agent（`hc`、Herdr App 或舊版 `herdr` TUI） | 要求指派、派工或開 opencode／claude／codex 去做事（不必提到 Herdr）；提到 Herdr、`hc`、herdr-app，或要求操作其終端機與 agent |
-| `notion-todo` | 以 CLI 查詢、新增、完成與更新 Notion 任務清單，跨 session 與平台保留專案待辦 | 開始專案工作、詢問待辦、發現這次不處理的後續事項，或 PR 開立、合併後結案 |
+| `notion-todo` | 以 CLI 查詢、新增、接手、完成與更新 Notion 任務清單，記錄接手者並檢查關聯任務，跨 session 與平台保留專案待辦 | 開始專案工作、詢問待辦、發現這次不處理的後續事項，或 PR 開立、合併後結案 |
 | `notion-to-obsidian` | 將 Notion 匯出的 Markdown 遷移為 Obsidian vault 格式 | 提到 Notion 匯出、遷移、連結損壞、wiki link 轉換 |
 | `obsidian-cli` | Obsidian vault 的底層存取與一般筆記操作 | 搜尋、讀取、建立、更新、移動、刪除筆記；或供上層 skill 呼叫 |
 | `openspec-readiness-review` | 審查 OpenSpec 變更直到可安全套用 | 檢查 proposal/design/spec/tasks 是否完整、準備進入實作 |

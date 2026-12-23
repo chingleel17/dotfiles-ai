@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-  addTask, buildFilter, buildProperties, completeTask, createClient, fillTemplate, findProject, formatTask,
-  normalizeTitle, parseId, parseSections, repoNameFromRemote, showTask, taipeiDate,
+  addTask, buildFilter, buildProperties, completeTask, createClient, dueWarnings, fillTemplate, findProject, formatTask,
+  normalizeTitle, parseId, parseRelated, parseSections, repoNameFromRemote, sectionReplacements, showTask, startTask, taipeiDate,
   taipeiDateTime, updateTask,
 } from './todo.mjs';
 
@@ -12,7 +12,7 @@ const schema = {
   '類型': select('修正', '調整'),
   '困難度': select('普通'),
   '所需時間': select('1hr-2hr', '2-4hr'),
-  '項目狀態': { type: 'status', status: { options: [{ name: '停止' }, { name: '執行' }] } },
+  '項目狀態': { type: 'status', status: { options: ['待規劃', '可執行', '進行中', '待驗收', '停止'].map((name) => ({ name })) } },
   '📝 工作日誌紀錄表': { type: 'relation', relation: { data_source_id: 'logs' } },
 };
 
@@ -21,28 +21,30 @@ const workLog = (id, date) => ({
   properties: { '名稱': { type: 'title', title: [{ type: 'mention', mention: { type: 'date', date: { start: date } } }, { type: 'text' }] } },
 });
 
-const page = (number, title, done = false) => ({
+const page = (number, title, done = false, { state = '可執行', claim = '', source = '', due = null } = {}) => ({
   id: `page-${number}`,
   url: `https://example.test/${number}`,
   properties: {
     ID: { unique_id: { prefix: 'TODO', number } },
     '任務名稱': { title: [{ plain_text: title }] },
     Done: { checkbox: done },
-    '項目狀態': { status: { name: '執行' } },
+    '項目狀態': { status: { name: state } },
     '優先順序': { select: null },
-    '截止日期': { date: null },
-    '來源': { rich_text: [] },
+    '截止日期': { date: due && { start: due } },
+    '接手者': { rich_text: claim ? [{ plain_text: claim }] : [] },
+    '來源': { rich_text: source ? [{ plain_text: source }] : [] },
     PR: { url: null },
   },
 });
 
 const TEMPLATE = '# 背景\n\n# 目標\n\n# 變更\n\n- [ ] API 更變';
 const body = '# 背景\n說明';
+const required = { source: 's', state: '可執行', priority: '優先', due: '2026-12-25', body };
 
 const reply = (status, body, headers = {}) => new Response(JSON.stringify(body), { status, headers });
 
 // 以記憶體內的頁面模擬 Notion；onCreate 可模擬建立失敗。
-function fakeNotion(pages, { onCreate, bodies = {}, logs = [workLog('log-old', '2020-01-01'), workLog('log-today', taipeiDate())], properties = schema } = {}) {
+function fakeNotion(pages, { onCreate, bodies = {}, warnings, logs = [workLog('log-old', '2020-01-01'), workLog('log-today', taipeiDate())], properties = schema } = {}) {
   const calls = [];
   const fetch = async (url, { method, body }) => {
     const route = new URL(url).pathname.replace('/v1', '');
@@ -50,12 +52,15 @@ function fakeNotion(pages, { onCreate, bodies = {}, logs = [workLog('log-old', '
     calls.push({ method, route, data });
     if (route.endsWith('/markdown')) {
       const id = route.split('/')[2];
+      if (method === 'PATCH') return reply(200, { warnings });
       return reply(200, { markdown: id === 'tpl' ? TEMPLATE : bodies[id] ?? '' });
     }
     if (route === '/data_sources/logs/query') return reply(200, { results: logs, has_more: false });
     if (route.endsWith('/query')) {
       const number = data.filter?.unique_id?.equals;
-      const results = number ? pages.filter((p) => p.properties.ID.unique_id.number === number) : pages;
+      const mention = data.filter?.rich_text?.contains;
+      const results = pages.filter((p) => (number ? p.properties.ID.unique_id.number === number
+        : !mention || p.properties['來源'].rich_text.some((t) => t.plain_text.includes(mention))));
       return reply(200, { results, has_more: false });
     }
     if (method === 'GET') return reply(200, { properties });
@@ -118,7 +123,7 @@ test('不存在的選項與日期在寫入前被擋下', () => {
 
 test('新增任務帶入預設值並關聯專案', async () => {
   const { client, writes } = fakeNotion([]);
-  const { created, task } = await addTask(client, { projectId: 'p1', title: '新任務', source: '審查 P3', effort: '2-4hr', body });
+  const { created, task } = await addTask(client, { projectId: 'p1', title: '新任務', ...required, effort: '2-4hr' });
   assert.equal(created, true);
   assert.equal(task.id, 'TODO-900');
   const { parent, properties, markdown } = writes()[0].data;
@@ -127,13 +132,14 @@ test('新增任務帶入預設值並關聯專案', async () => {
   assert.deepEqual(properties['所屬專案'], { relation: [{ id: 'p1' }] });
   assert.equal(properties['優先順序'].select.name, '優先');
   assert.equal(properties['所需時間'].select.name, '2-4hr');
-  assert.equal(properties['截止日期'].date.start, taipeiDate());
+  assert.equal(properties['截止日期'].date.start, '2026-12-25');
+  assert.equal(properties['項目狀態'].status.name, '可執行');
   assert.equal('清單' in properties, false);
 });
 
 test('同名未完成任務不重複新增', async () => {
   const { client, writes } = fakeNotion([page(5, '修正 API')]);
-  const result = await addTask(client, { projectId: 'p1', title: '修正api', source: 's', body });
+  const result = await addTask(client, { projectId: 'p1', title: '修正api', ...required });
   assert.equal(result.created, false);
   assert.equal(result.task.id, 'TODO-5');
   assert.equal(writes().length, 0);
@@ -141,7 +147,7 @@ test('同名未完成任務不重複新增', async () => {
 
 test('只與已完成任務同名時照常新增並回報', async () => {
   const { client } = fakeNotion([page(5, '修正 API', true)]);
-  const result = await addTask(client, { projectId: 'p1', title: '修正 API', source: 's', body });
+  const result = await addTask(client, { projectId: 'p1', title: '修正 API', ...required });
   assert.equal(result.created, true);
   assert.equal(result.previous.id, 'TODO-5');
 });
@@ -150,14 +156,14 @@ test('建立時回應遺失，查到任務就視為成功且不重送', async ()
   const { client, writes } = fakeNotion([], {
     onCreate: (pages, created) => { pages.push(created); return reply(503, {}); },
   });
-  const result = await addTask(client, { projectId: 'p1', title: '任務', source: 's', body });
+  const result = await addTask(client, { projectId: 'p1', title: '任務', ...required });
   assert.equal(result.created, true);
   assert.equal(writes().length, 1);
 });
 
 test('建立失敗且查無任務時報錯且不重送', async () => {
   const { client, writes } = fakeNotion([], { onCreate: () => reply(503, {}) });
-  await assert.rejects(addTask(client, { projectId: 'p1', title: '任務', source: 's', body }), /請先執行 list/);
+  await assert.rejects(addTask(client, { projectId: 'p1', title: '任務', ...required }), /請先執行 list/);
   assert.equal(writes().length, 1);
 });
 
@@ -255,5 +261,73 @@ test('查詢會讀完所有分頁', async () => {
 });
 
 test('列表格式省略空欄位', () => {
-  assert.equal(formatTask({ id: 'TODO-1', title: '任務', state: '執行', due: null, source: null }), 'TODO-1 | 任務 | 執行');
+  assert.equal(formatTask({ id: 'TODO-1', title: '任務', state: '可執行', due: null, source: null }), 'TODO-1 | 任務 | 可執行');
+});
+
+test('新增時驗證狀態與相關任務，並把相關 ID 記到來源', async () => {
+  const { client, writes } = fakeNotion([page(5, '舊任務', false, { due: '2026-12-24' })]);
+  await assert.rejects(addTask(client, { projectId: 'p1', title: '新', ...required, state: '進行中' }), /待規劃 或 可執行/);
+  await assert.rejects(addTask(client, { projectId: 'p1', title: '新', ...required, related: [6] }), /找不到 TODO-6/);
+  assert.equal(writes().length, 0);
+  const { relatedTasks } = await addTask(client, { projectId: 'p1', title: '新', ...required, related: [5] });
+  assert.equal(writes()[0].data.properties['來源'].rich_text[0].text.content, 's（相關 TODO-5）');
+  assert.match(dueWarnings({ due: '2026-12-25' }, relatedTasks)[0], /TODO-5/);
+  assert.deepEqual(dueWarnings({ due: '2026-12-24' }, relatedTasks), []);
+  assert.deepEqual(dueWarnings({ due: '2026-12-25' }, [{ ...relatedTasks[0], state: '停止' }]), []);
+});
+
+test('解析相關任務', () => {
+  assert.deepEqual(parseRelated('none'), []);
+  assert.deepEqual(parseRelated('TODO-1, 2,TODO-1'), [1, 2]);
+  assert.throws(() => parseRelated('1,abc'), /格式錯誤/);
+});
+
+test('接手任務記錄接手者並改為進行中', async () => {
+  const { client, writes } = fakeNotion([page(5, '任務')]);
+  await startTask(client, '5', { by: 'claude', place: 'repo@main' });
+  const { properties } = writes()[0].data;
+  assert.equal(properties['項目狀態'].status.name, '進行中');
+  assert.match(properties['接手者'].rich_text[0].text.content, /^claude · repo@main · \d{4}-\d{2}-\d{2} \d{2}:\d{2}$/);
+});
+
+test('狀態不符時不可接手，--plan 只接待規劃，--force 可重新接手', async () => {
+  const { client, writes } = fakeNotion([
+    page(1, 'a', false, { state: '進行中', claim: 'opencode' }), page(2, 'b', false, { state: '待規劃' }), page(3, 'c', true),
+  ]);
+  await assert.rejects(startTask(client, '1', { by: 'claude' }), /接手 opencode/);
+  await assert.rejects(startTask(client, '2', { by: 'claude' }), /待規劃/);
+  await assert.rejects(startTask(client, '3', { by: 'claude', force: true }), /已完成/);
+  assert.equal(writes().length, 0);
+  await startTask(client, '2', { by: 'claude', plan: true });
+  await startTask(client, '1', { by: 'claude', force: true });
+  assert.equal(writes().length, 2);
+});
+
+test('完成或退回時清除接手者，待驗收時保留', async () => {
+  const { client, writes } = fakeNotion([page(5, '任務', false, { state: '進行中', claim: 'claude' })]);
+  await completeTask(client, '5');
+  await updateTask(client, '5', { state: '可執行' });
+  await updateTask(client, '5', { state: '待驗收' });
+  assert.deepEqual(writes().map((c) => c.data.properties['接手者']), [{ rich_text: [] }, { rich_text: [] }, undefined]);
+  await assert.rejects(updateTask(client, '5', { state: '進行中' }), /請用 start/);
+});
+
+test('顯示來源提到此任務的其他任務，不誤認相同開頭的 ID', async () => {
+  const { client } = fakeNotion([
+    page(5, '舊'), page(8, '新', false, { source: 's（相關 TODO-5）' }), page(9, '無關', false, { source: 'TODO-51' }),
+  ]);
+  assert.deepEqual((await showTask(client, '5')).references.map((t) => t.id), ['TODO-8']);
+});
+
+test('取代段落時涵蓋舊內容，不動其他段落與程式碼區塊內的 #', () => {
+  const current = '# 背景\n\n舊\n```\n# 註解\n```\n\n# 目標\n\n目標';
+  assert.deepEqual(sectionReplacements(current, body), [
+    { old_str: '# 背景\n\n舊\n```\n# 註解\n```', new_str: '# 背景\n\n說明' },
+  ]);
+});
+
+test('取代需要內文，且部分段落未更新時報錯', async () => {
+  const { client } = fakeNotion([page(5, '任務')], { bodies: { 'page-5': '# 背景\n\n舊' }, warnings: [{ code: 'no_match' }] });
+  await assert.rejects(updateTask(client, '5', { replace: true }), /--body-file/);
+  await assert.rejects(updateTask(client, '5', { body, replace: true }), /沒有更新成功/);
 });

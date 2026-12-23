@@ -20,20 +20,28 @@ const USAGE = `用法：node todo.mjs <指令> [選項]
     --project <名稱|repo>    指定專案
     --all                    不限專案
     --status <open|done|all> 預設 open
+    --state <項目狀態>       只列出該狀態，例如 進行中、待驗收
     --json                   輸出 JSON
 
-  show <ID>                  顯示任務欄位與內文
+  show <ID>                  顯示任務欄位、內文，以及來源提到它的其他任務
 
-  add <標題> --source <出處> --body-file <檔案>
+  add <標題> --source <出處> --body-file <檔案> --related <ID,ID|none>
+      --state <待規劃|可執行> --priority <優先順序> --due <YYYY-MM-DD>
                              新增任務；同專案已有相同標題的未完成任務時不新增
     --project <名稱|repo>
-    --priority --type --difficulty --effort --due <YYYY-MM-DD>
+    --type --difficulty --effort
+
+  start <ID> --by <agent>    接手任務，狀態改為進行中並記錄接手者、repo、分支與時間
+    --plan                   接手「待規劃」的任務，只做規劃
+    --force                  略過狀態檢查，例如接手已中斷的任務
 
   done <ID> [--pr <網址>]     標記完成，並連結當天的工作日誌
 
   update <ID>                修改任務
-    --title --source --priority --type --difficulty --effort --due --state <執行|停止>
+    --title --source --priority --type --difficulty --effort --due --state <項目狀態>
+                             改為待規劃、可執行、停止時會清除接手者
     --body-file <檔案>       把內文加入對應段落，保留原有內容
+    --replace                改為取代檔案中有寫到的段落
 
   內文為 Markdown，以「# 段落名稱」分段，名稱需與 Notion 任務範本相同。`;
 
@@ -45,17 +53,28 @@ const SELECT_FIELDS = {
   state: '項目狀態',
 };
 const WORK_LOG_FIELD = '📝 工作日誌紀錄表';
-const ADD_DEFAULTS = { priority: '優先', type: '調整', difficulty: '普通', effort: '1hr-2hr', state: '執行' };
+const CLAIM_FIELD = '接手者';
+const STATE = { planning: '待規劃', ready: '可執行', active: '進行中', review: '待驗收' };
+const ADD_DEFAULTS = { type: '調整', difficulty: '普通', effort: '1hr-2hr' };
+const ADD_REQUIRED = {
+  source: '註明出處',
+  'body-file': '提供內文，讓之後接手的人有足夠上下文',
+  related: '列出相關任務 ID，查過確定沒有時填 none',
+  state: `指定 ${STATE.planning} 或 ${STATE.ready}`,
+  priority: '指定優先順序',
+  due: '指定截止日期',
+};
 
 const str = { type: 'string' };
 const bool = { type: 'boolean' };
 const FIELD_OPTIONS = { source: str, priority: str, type: str, difficulty: str, effort: str, due: str, 'body-file': str };
 const COMMANDS = {
-  list: { project: str, all: bool, status: str, json: bool },
-  add: { project: str, ...FIELD_OPTIONS },
+  list: { project: str, all: bool, status: str, state: str, json: bool },
+  add: { project: str, state: str, related: str, ...FIELD_OPTIONS },
   show: {},
+  start: { by: str, plan: bool, force: bool },
   done: { pr: str },
-  update: { title: str, state: str, ...FIELD_OPTIONS },
+  update: { title: str, state: str, replace: bool, ...FIELD_OPTIONS },
 };
 
 // ---------------------------------------------------------------- 純函式
@@ -77,6 +96,11 @@ export function parseId(value) {
   const match = /^(?:TODO-)?(\d+)$/i.exec(value ?? '');
   if (!match) throw new Error(`ID 格式錯誤：${value ?? '（未提供）'}，應為 TODO-123`);
   return Number(match[1]);
+}
+
+export function parseRelated(value) {
+  if (value.trim().toLowerCase() === 'none') return [];
+  return [...new Set(value.split(',').map((id) => parseId(id.trim())))];
 }
 
 export function findProject(projects, name) {
@@ -126,11 +150,12 @@ export function buildProperties(values, schema) {
   return properties;
 }
 
-export function buildFilter({ projectId, status = 'open' }) {
+export function buildFilter({ projectId, status = 'open', state }) {
   if (!['open', 'done', 'all'].includes(status)) throw new Error(`--status 只能是 open、done 或 all：${status}`);
   const filters = [];
   if (projectId) filters.push({ property: '所屬專案', relation: { contains: projectId } });
   if (status !== 'all') filters.push({ property: 'Done', checkbox: { equals: status === 'done' } });
+  if (state) filters.push({ property: '項目狀態', status: { equals: state } });
   return filters.length ? { and: filters } : undefined;
 }
 
@@ -166,6 +191,20 @@ export function sectionUpdates(markdown, body) {
   });
 }
 
+// 取代整個段落；old_str 涵蓋標題到下一個標題之前，對不上時 Notion 會拒絕而不是改錯位置。
+export function sectionReplacements(markdown, body) {
+  return sectionUpdates(markdown, body).map(({ old_str: heading, new_str }) => {
+    const lines = markdown.split('\n');
+    const start = lines.findIndex((line) => line.trimEnd() === heading);
+    let end = start + 1;
+    for (let fenced = false; end < lines.length; end += 1) {
+      if (/^\s*```/.test(lines[end])) fenced = !fenced;
+      else if (!fenced && /^# /.test(lines[end])) break;
+    }
+    return { old_str: lines.slice(start, end).join('\n').trimEnd(), new_str };
+  });
+}
+
 export function fillTemplate(template, body) {
   const updates = new Map(sectionUpdates(template, body).map((u) => [u.old_str, u.new_str]));
   return template.split('\n').map((line) => updates.get(line.trimEnd()) ?? line).join('\n');
@@ -181,6 +220,7 @@ export function toTask(page) {
     state: p.Done.checkbox ? '完成' : p['項目狀態'].status?.name ?? null,
     priority: p['優先順序'].select?.name ?? null,
     due: p['截止日期'].date?.start ?? null,
+    claim: plain(p[CLAIM_FIELD]?.rich_text) || null,
     source: plain(p['來源'].rich_text) || null,
     pr: p.PR.url,
     url: page.url,
@@ -188,7 +228,11 @@ export function toTask(page) {
 }
 
 export const formatTask = (t) =>
-  [t.id, t.title, t.state, t.due && `截止 ${t.due}`, t.source && `來源 ${t.source}`].filter(Boolean).join(' | ');
+  [t.id, t.title, t.state, t.priority, t.due && `截止 ${t.due}`, t.claim && `接手 ${t.claim}`, t.source && `來源 ${t.source}`].filter(Boolean).join(' | ');
+
+export const dueWarnings = (task, related) => related
+  .filter((r) => !['完成', '停止'].includes(r.state) && r.due && task.due > r.due)
+  .map((r) => `注意：期限晚於相關任務 ${r.id}（${r.due}）；若會影響它，請提前這筆或延後 ${r.id}`);
 
 // ---------------------------------------------------------------- Notion API
 
@@ -287,15 +331,30 @@ export function createClient({ token, dataSourceId, templateId, fetch = globalTh
 
 // ---------------------------------------------------------------- 指令
 
-export async function listTasks(client, { projectId, status }) {
-  return (await client.query(buildFilter({ projectId, status }))).map(toTask);
+export async function listTasks(client, { projectId, status, state }) {
+  return (await client.query(buildFilter({ projectId, status, state }))).map(toTask);
 }
 
-export async function addTask(client, { projectId, title, body, ...values }) {
+// 相關 ID 記在來源欄位，讓舊任務能反查之後新增、可能改變它前提的任務。
+async function findReferences(client, id) {
+  const pages = await client.query({ property: '來源', rich_text: { contains: id } });
+  const exact = new RegExp(`${id}(?!\\d)`);
+  return pages.map(toTask).filter((t) => t.id !== id && exact.test(t.source ?? ''));
+}
+
+export async function addTask(client, { projectId, title, body, related = [], ...values }) {
+  if (![STATE.planning, STATE.ready].includes(values.state)) {
+    throw new Error(`新增任務的狀態只能是 ${STATE.planning} 或 ${STATE.ready}`);
+  }
+  const relatedTasks = [];
+  for (const id of related) relatedTasks.push(toTask(await client.findById(id)));
+  const source = relatedTasks.length
+    ? `${values.source}（相關 ${relatedTasks.map((t) => t.id).join('、')}）`
+    : values.source;
   // API 套用範本時不能同時帶內文，所以先讀範本、填入內容後再建立。
   const markdown = fillTemplate(await client.template(), body);
   const properties = {
-    ...buildProperties({ ...ADD_DEFAULTS, due: taipeiDate(), ...values, title }, await client.schema()),
+    ...buildProperties({ ...ADD_DEFAULTS, ...values, source, title }, await client.schema()),
     '所屬專案': { relation: [{ id: projectId }] },
   };
   const key = normalizeTitle(title);
@@ -307,14 +366,33 @@ export async function addTask(client, { projectId, title, body, ...values }) {
   if (open) return { created: false, task: open };
 
   try {
-    return { created: true, task: toTask(await client.create(properties, markdown)), previous: matches[0] };
+    return { created: true, task: toTask(await client.create(properties, markdown)), previous: matches[0], relatedTasks };
   } catch (error) {
     if (!error.ambiguous) throw error;
     // 回應遺失時任務可能已建立，先查詢再決定，避免重複。
     const task = (await sameTitle()).find((t) => t.state !== '完成');
-    if (task) return { created: true, task, previous: matches[0] };
+    if (task) return { created: true, task, previous: matches[0], relatedTasks };
     throw new Error(`${error.message}。無法確認是否已新增，重試前請先執行 list 檢查`);
   }
+}
+
+const clearClaim = (page) => (toTask(page).claim ? { [CLAIM_FIELD]: { rich_text: [] } } : {});
+
+export async function startTask(client, id, { by, place, plan = false, force = false }) {
+  const page = await client.findById(id);
+  const task = toTask(page);
+  if (!page.properties[CLAIM_FIELD]) throw new Error(`任務清單沒有「${CLAIM_FIELD}」文字欄位，請先在 Notion 新增`);
+  if (page.properties.Done.checkbox) throw new Error(`${task.id} 已完成`);
+  const expected = plan ? STATE.planning : STATE.ready;
+  if (task.state !== expected && !force) {
+    throw new Error(`${task.id} 目前是「${task.state}」${task.claim ? `（接手 ${task.claim}）` : ''}，不是「${expected}」，未接手`);
+  }
+  const claim = [by.trim(), place, taipeiDateTime().slice(0, 16).replace('T', ' ')].filter(Boolean).join(' · ');
+  const updated = await client.update(page.id, {
+    '項目狀態': { status: { name: STATE.active } },
+    [CLAIM_FIELD]: { rich_text: richText(claim) },
+  });
+  return { task: toTask(updated), references: await findReferences(client, task.id) };
 }
 
 export async function completeTask(client, id, { pr } = {}) {
@@ -330,6 +408,7 @@ export async function completeTask(client, id, { pr } = {}) {
     ...(!already && { Done: { checkbox: true }, '完成時間': { date: { start: taipeiDateTime(now) } } }),
     ...(workLogLinked && { [WORK_LOG_FIELD]: { relation: [{ id: logs[0].id }] } }),
     ...(pr !== undefined && { PR: { url: pr } }),
+    ...clearClaim(page),
   };
   const result = Object.keys(properties).length ? await client.update(page.id, properties) : page;
   return { already, task: toTask(result), workLogLinked, workLogCount: logs.length };
@@ -337,19 +416,25 @@ export async function completeTask(client, id, { pr } = {}) {
 
 export async function showTask(client, id) {
   const page = await client.findById(id);
-  return { task: toTask(page), body: await client.readBody(page.id) };
+  const task = toTask(page);
+  return { task, body: await client.readBody(page.id), references: await findReferences(client, task.id) };
 }
 
-export async function updateTask(client, id, { body, ...values }) {
+export async function updateTask(client, id, { body, replace = false, ...values }) {
+  if (replace && body === undefined) throw new Error('--replace 必須搭配 --body-file');
+  if (values.state === STATE.active) throw new Error(`改為「${STATE.active}」請用 start，才會記錄接手者`);
   const hasFields = Object.keys(values).length > 0;
   if (!hasFields && body === undefined) throw new Error('沒有指定要修改的欄位');
   const properties = hasFields ? buildProperties(values, await client.schema()) : undefined;
   const page = await client.findById(id);
+  if (values.state && values.state !== STATE.review) Object.assign(properties, clearClaim(page));
   if (body !== undefined) {
     const current = await client.readBody(page.id);
-    await client.updateBody(page.id, current.trim()
-      ? { type: 'update_content', update_content: { content_updates: sectionUpdates(current, body) } }
+    const toUpdates = replace ? sectionReplacements : sectionUpdates;
+    const { warnings } = await client.updateBody(page.id, current.trim()
+      ? { type: 'update_content', update_content: { content_updates: toUpdates(current, body) } }
       : { type: 'insert_content', insert_content: { content: fillTemplate(await client.template(), body) } });
+    if (warnings?.length) throw new Error('部分段落沒有更新成功，請用 show 檢查內文');
   }
   return toTask(properties ? await client.update(page.id, properties) : page);
 }
@@ -382,8 +467,9 @@ function readToken(file) {
   return token;
 }
 
+const git = (...args) => execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+
 function currentRepo() {
-  const git = (...args) => execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
   try {
     return repoNameFromRemote(git('remote', 'get-url', 'origin'));
   } catch {
@@ -393,6 +479,20 @@ function currentRepo() {
     return path.basename(path.dirname(path.resolve(git('rev-parse', '--git-common-dir'))));
   } catch {
     throw new Error('目前不在 git repo 內，請用 --project 指定專案');
+  }
+}
+
+function printReferences(references) {
+  if (!references.length) return;
+  console.log('\n以下任務的來源提到這筆，動手前先確認前提是否已改變：');
+  for (const task of references) console.log(`- ${formatTask(task)}`);
+}
+
+function currentPlace() {
+  try {
+    return `${currentRepo()}@${git('branch', '--show-current') || 'detached'}`;
+  } catch {
+    return undefined; // 不在 git repo 內時只記錄接手者與時間
   }
 }
 
@@ -406,10 +506,15 @@ async function main(argv) {
   if (positionals.length !== expected) {
     throw new Error(`${command} 需要 ${expected} 個參數，收到 ${positionals.length} 個；標題含空白時請加引號`);
   }
-  if (command === 'add' && !values.source?.trim()) throw new Error('add 必須用 --source 註明出處');
+  if (command === 'add') {
+    for (const [key, reason] of Object.entries(ADD_REQUIRED)) {
+      if (!values[key]?.trim()) throw new Error(`add 必須用 --${key} ${reason}`);
+    }
+    values.related = parseRelated(values.related);
+  }
+  if (command === 'start' && !values.by?.trim()) throw new Error('start 必須用 --by 註明接手的 agent');
 
   const { project: projectName, 'body-file': bodyFile, ...fields } = values;
-  if (command === 'add' && !bodyFile) throw new Error('add 必須用 --body-file 提供內文，讓之後接手的人有足夠上下文');
   if (bodyFile) fields.body = readFileSync(bodyFile, 'utf8').replace(/^\uFEFF/, '');
 
   const config = loadConfig();
@@ -421,19 +526,29 @@ async function main(argv) {
     : undefined;
 
   if (command === 'list') {
-    const tasks = await listTasks(client, { projectId: project?.page_id, status: values.status });
+    const tasks = await listTasks(client, { projectId: project?.page_id, status: values.status, state: values.state });
     if (values.json) return console.log(JSON.stringify(tasks, null, 2));
     console.log(`${project?.name ?? '全部專案'}：${tasks.length} 筆`);
     for (const task of tasks) console.log(formatTask(task));
   } else if (command === 'add') {
-    const { created, task, previous } = await addTask(client, {
+    const { created, task, previous, relatedTasks } = await addTask(client, {
       ...fields, projectId: project.page_id, title: positionals[0],
     });
     console.log(`${created ? '已新增' : '已存在，未新增'}：${formatTask(task)}`);
     if (previous) console.log(`提醒：先前已完成同名任務 ${previous.id}`);
+    if (created && relatedTasks.length) {
+      console.log('相關任務（確認內容與期限是否要一併調整）：');
+      for (const related of relatedTasks) console.log(`- ${formatTask(related)}`);
+      for (const warning of dueWarnings(task, relatedTasks)) console.log(warning);
+    }
   } else if (command === 'show') {
-    const { task, body } = await showTask(client, positionals[0]);
+    const { task, body, references } = await showTask(client, positionals[0]);
     console.log([formatTask(task), task.pr && `PR ${task.pr}`, task.url, '', body.trim() || '（沒有內文）'].filter((v) => v !== null).join('\n'));
+    printReferences(references);
+  } else if (command === 'start') {
+    const { task, references } = await startTask(client, positionals[0], { ...fields, place: currentPlace() });
+    console.log(`已接手：${formatTask(task)}`);
+    printReferences(references);
   } else if (command === 'done') {
     const { already, task, workLogLinked, workLogCount } = await completeTask(client, positionals[0], fields);
     console.log(`${already ? '先前已完成' : '已完成'}：${formatTask(task)}`);
