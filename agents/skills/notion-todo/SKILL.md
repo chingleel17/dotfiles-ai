@@ -17,6 +17,8 @@ node "<skill>/scripts/todo.mjs" show TODO-123
 node "<skill>/scripts/todo.mjs" list --all --state 進行中
 node "<skill>/scripts/todo.mjs" add "標題" --source "[<repo>] OpenSpec: <change>" --body-file <檔案> --related TODO-100,TODO-101 --blocked-by TODO-102 --state 可執行 --priority 優先 --due 2026-12-20
 node "<skill>/scripts/todo.mjs" start TODO-123 --by claude
+node "<skill>/scripts/todo.mjs" check TODO-123
+node "<skill>/scripts/todo.mjs" check TODO-123 --items 1,3
 node "<skill>/scripts/todo.mjs" done TODO-123 --pr <網址>
 node "<skill>/scripts/todo.mjs" update TODO-123 --due 2026-12-20
 node "<skill>/scripts/todo.mjs" update TODO-123 --blocked-by TODO-103 --unblock TODO-102
@@ -62,6 +64,7 @@ A 要等 B 完成才能結案時，用 `--blocked-by` 把 B 設為 A 的前置�
 | 要處理某個任務 | 先 `show` 讀完內文並做「接手前檢查」，依「接單限制」取得同意，**動手前先 `start`**；內文不足時查證或詢問使用者，不要只憑標題猜測 |
 | 發現這次不處理的後續事項 | 依「新增前檢查關聯」處理後再 `add`，不需逐筆詢問；是否一併處理依「接單限制」判斷 |
 | 中止、交還，或規劃完成 | `update --state 可執行` 或 `待規劃`，並在內文補上目前進度 |
+| 任務做完，或完成其中一部分 | 先依「更新驗收標準」用 `check` 勾選，再改狀態或結案 |
 | 已做完，但需要使用者確認或測試 | `update --state 待驗收`，並在內文寫明要驗收什麼 |
 | 對應任務的 PR 已開立或合併，且沒有待使用者驗收的項目 | `done` 並附 `--pr` |
 | 沒有 PR，但任務已完成並驗證 | `done` |
@@ -72,6 +75,20 @@ A 要等 B 完成才能結案時，用 `--blocked-by` 把 B 設為 A 的前置�
 - 只完成自己確實處理完的任務。不確定任務是否涵蓋全部範圍時，先問使用者。
 - `done` 會比照 Notion 的完成按鈕，連結當天的工作日誌；輸出「未連結」時（例如假日沒有日誌頁），在回報中告知使用者。
 - 結束回報時，列出這次接手、新增、修改與完成的任務 ID 和標題；新增的附上期限、優先順序與一句理由，仍在進行中的要說明原因。
+
+## 更新驗收標準
+
+任務做完後，改為待驗收、結案或交還之前，必須逐項更新驗收標準：
+
+1. `check <ID>` 列出編號與目前狀態，逐項對照實際結果。
+2. `check <ID> --items 1,3` 勾選已完成且有證據的項目，例如測試結果、程式碼現況、PR 或使用者確認。勾錯時加 `--undo`。
+3. 只完成一部分、未驗證或等使用者確認的項目保留空白，並用 `update --body-file` 在「變更」寫明勾選依據、還缺什麼。
+4. `done` 與改為待驗收時會列出未勾選的項目：漏勾的補勾，其餘在回報中說明。未勾項目屬於這筆任務且還沒做時，不要結案。
+
+- 勾選一律用 `check`，不要用 `update --replace` 重寫段落，以免遺失附件、連結或格式。
+- 項目已不適用時不要勾選，在「變更」說明原因並告知使用者。
+- 派給其他 agent 時，由派工者依其回報與證據勾選，子代理不重複執行。
+- 出現「內文與預期不符」時停止勾選，用 `show` 檢查並告知使用者。
 
 ## 新增前檢查關聯
 
@@ -167,7 +184,7 @@ A 要等 B 完成才能結案時，用 `--blocked-by` 把 B 設為 A 的前置�
 - 只寫已知的事實；推測要標明「待確認」，沒有依據的段落直接省略。
 - 不要寫入 token、密碼或個資。
 - `update --body-file` 會加在該段落開頭，不會刪除原有內容，適合補充進度。
-- 內容已過時時加上 `--replace`，會取代檔案中有寫到的整個段落，其他段落不變。先 `show` 讀過全文，並把仍有效的內容寫進新段落，避免新舊說法並存。
+- 內容已過時時加上 `--replace`，會取代檔案中有寫到的整個段落，其他段落不變。段落含附件或複雜格式時不要取代，改為在開頭補充說明。先 `show` 讀過全文，並把仍有效的內容寫進新段落，避免新舊說法並存。
 
 ## 發生錯誤時
 

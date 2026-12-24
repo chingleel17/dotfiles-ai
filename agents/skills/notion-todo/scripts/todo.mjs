@@ -36,6 +36,10 @@ const USAGE = `用法：node todo.mjs <指令> [選項]
     --plan                   接手「待規劃」的任務，只做規劃
     --force                  略過狀態檢查，例如接手已中斷的任務
 
+  check <ID>                 列出驗收標準的編號與勾選狀態
+    --items <1,3>            勾選指定編號，只改該行的勾選，不重寫其他內容
+    --undo                   改為取消勾選
+
   done <ID> [--pr <網址>]     標記完成，並連結當天的工作日誌；前置任務未完成時拒絕
     --force                  略過前置任務檢查
 
@@ -59,6 +63,7 @@ const SELECT_FIELDS = {
 const WORK_LOG_FIELD = '📝 工作日誌紀錄表';
 const CLAIM_FIELD = '接手者';
 const BLOCKER_FIELD = '前置任務';
+const CHECKLIST_SECTION = '驗收標準';
 const STATE = { planning: '待規劃', ready: '可執行', active: '進行中', review: '待驗收', stopped: '停止' };
 const ADD_DEFAULTS = { type: '調整', difficulty: '普通', effort: '1hr-2hr' };
 const ADD_REQUIRED = {
@@ -78,6 +83,7 @@ const COMMANDS = {
   add: { project: str, state: str, related: str, 'blocked-by': str, ...FIELD_OPTIONS },
   show: {},
   start: { by: str, plan: bool, force: bool },
+  check: { items: str, undo: bool },
   done: { pr: str, force: bool },
   update: { title: str, state: str, replace: bool, 'blocked-by': str, unblock: str, ...FIELD_OPTIONS },
 };
@@ -197,18 +203,59 @@ export function sectionUpdates(markdown, body) {
   });
 }
 
+// 段落的行範圍，含標題、不含下一個標題；找不到時回傳 undefined。
+function sectionRange(lines, heading) {
+  const start = lines.findIndex((line) => line.trimEnd() === heading);
+  if (start < 0) return undefined;
+  let end = start + 1;
+  for (let fenced = false; end < lines.length; end += 1) {
+    if (/^\s*```/.test(lines[end])) fenced = !fenced;
+    else if (!fenced && /^# /.test(lines[end])) break;
+  }
+  return { start, end };
+}
+
 // 取代整個段落；old_str 涵蓋標題到下一個標題之前，對不上時 Notion 會拒絕而不是改錯位置。
 export function sectionReplacements(markdown, body) {
   return sectionUpdates(markdown, body).map(({ old_str: heading, new_str }) => {
     const lines = markdown.split('\n');
-    const start = lines.findIndex((line) => line.trimEnd() === heading);
-    let end = start + 1;
-    for (let fenced = false; end < lines.length; end += 1) {
-      if (/^\s*```/.test(lines[end])) fenced = !fenced;
-      else if (!fenced && /^# /.test(lines[end])) break;
-    }
+    const { start, end } = sectionRange(lines, heading);
     return { old_str: lines.slice(start, end).join('\n').trimEnd(), new_str };
   });
+}
+
+// 列出驗收標準的勾選項目；編號包含已勾選的，勾選後不會變動。
+export function parseChecklist(markdown) {
+  const lines = markdown.split('\n');
+  const range = sectionRange(lines, `# ${CHECKLIST_SECTION}`);
+  const items = [];
+  let fenced = false;
+  for (let line = range?.start ?? 0; line < (range?.end ?? 0); line += 1) {
+    if (/^\s*```/.test(lines[line])) fenced = !fenced;
+    const match = !fenced && /^\s*- \[([ xX])\] (.*\S)/.exec(lines[line]);
+    if (match) items.push({ number: items.length + 1, checked: match[1] !== ' ', text: match[2], line });
+  }
+  return items;
+}
+
+// 只改一行的勾選。Notion 要求 old_str 在全文只出現一次，重複時往前帶入相鄰行。
+export function checkUpdate(markdown, line, checked) {
+  const lines = markdown.split('\n');
+  const toggled = lines[line].replace(/\[[ xX]\]/, checked ? '[x]' : '[ ]');
+  for (let start = line; start >= 0; start -= 1) {
+    const before = lines.slice(start, line).map((text) => `${text}\n`).join('');
+    const old_str = before + lines[line];
+    if (markdown.indexOf(old_str) === markdown.lastIndexOf(old_str)) {
+      return { update: { old_str, new_str: before + toggled }, expected: lines.map((text, i) => (i === line ? toggled : text)).join('\n') };
+    }
+  }
+  throw new Error(`無法唯一定位：${lines[line].trim()}`);
+}
+
+export function parseItems(value) {
+  const numbers = value.split(',').map((v) => v.trim());
+  if (!numbers.every((v) => /^[1-9]\d*$/.test(v))) throw new Error('--items 格式錯誤，例如 1,3');
+  return [...new Set(numbers.map(Number))];
 }
 
 export function fillTemplate(template, body) {
@@ -498,6 +545,7 @@ export async function completeTask(client, id, { pr, force = false } = {}) {
     const others = unfinishedOnly(await readBlockers(client, follower)).filter((t) => t.id !== toTask(page).id);
     if (!others.length) unblocked.push(task);
   }
+  const unchecked = parseChecklist(await client.readBody(page.id)).filter((item) => !item.checked);
   const now = new Date();
   // 等同 Notion 的完成按鈕；API 無法觸發按鈕，按鈕動作有異動時這裡要同步調整。
   const logs = already ? [] : await client.findWorkLogs(taipeiDate(now));
@@ -510,7 +558,33 @@ export async function completeTask(client, id, { pr, force = false } = {}) {
     ...clearClaim(page),
   };
   const result = Object.keys(properties).length ? await client.update(page.id, properties) : page;
-  return { already, task: toTask(result), workLogLinked, workLogCount: logs.length, unblocked };
+  return { already, task: toTask(result), workLogLinked, workLogCount: logs.length, unblocked, unchecked };
+}
+
+// 附件的簽章網址每次讀取都不同，比對時忽略查詢字串。
+const withoutQuery = (markdown) => markdown.replace(/(https?:\/\/[^\s?)"'<>]+)\?[^\s)"'<>]*/g, '$1').trimEnd();
+
+export async function checkItems(client, id, { items, undo = false } = {}) {
+  if (undo && !items) throw new Error('--undo 必須搭配 --items');
+  const page = await client.findById(id);
+  let markdown = await client.readBody(page.id);
+  const checklist = parseChecklist(markdown);
+  if (!checklist.length) throw new Error(`${toTask(page).id} 的「${CHECKLIST_SECTION}」沒有勾選項目`);
+  const targets = (items ?? []).map((number) => {
+    const item = checklist[number - 1];
+    if (!item) throw new Error(`沒有第 ${number} 項，共 ${checklist.length} 項`);
+    return item;
+  }).filter((item) => item.checked === undo);
+  // 逐項寫入並重讀比對，內容有其他變動就停止，不繼續改下一項。
+  for (const { number, line } of targets) {
+    const { update, expected } = checkUpdate(markdown, line, !undo);
+    await client.updateBody(page.id, { type: 'update_content', update_content: { content_updates: [update] } });
+    markdown = await client.readBody(page.id);
+    if (withoutQuery(markdown) !== withoutQuery(expected)) {
+      throw new Error(`更新第 ${number} 項後，內文與預期不符，已停止；請用 show 檢查`);
+    }
+  }
+  return { task: toTask(page), checklist: parseChecklist(markdown), changed: targets.map((item) => item.number) };
 }
 
 export async function showTask(client, id) {
@@ -543,9 +617,12 @@ export async function updateTask(client, id, { body, replace = false, blockedBy 
       : { type: 'insert_content', insert_content: { content: fillTemplate(await client.template(), body) } });
     if (warnings?.length) throw new Error('部分段落沒有更新成功，請用 show 檢查內文');
   }
+  const unchecked = values.state === STATE.review
+    ? parseChecklist(await client.readBody(page.id)).filter((item) => !item.checked)
+    : [];
   const updated = Object.keys(properties).length ? await client.update(page.id, properties) : page;
   const checkDue = hasBlockers || values.due !== undefined;
-  return { task: toTask(updated), blockers: checkDue ? unfinishedOnly(await readBlockers(client, updated)) : [] };
+  return { task: toTask(updated), blockers: checkDue ? unfinishedOnly(await readBlockers(client, updated)) : [], unchecked };
 }
 
 // ---------------------------------------------------------------- 執行環境
@@ -597,6 +674,14 @@ function printTasks(heading, tasks) {
   for (const task of tasks) console.log(`- ${formatTask(task)}`);
 }
 
+const formatItem = ({ number, checked, text }) => `${number}. [${checked ? 'x' : ' '}] ${text}`;
+
+function printUnchecked(id, items) {
+  if (!items.length) return;
+  console.log(`\n驗收標準尚未勾選；已驗證的用 check ${id} --items 補勾，其餘在回報中說明：`);
+  for (const item of items) console.log(formatItem(item));
+}
+
 const printReferences = (references) => printTasks('以下任務的來源提到這筆，動手前先確認前提是否已改變', references);
 
 function currentPlace() {
@@ -627,6 +712,8 @@ async function main(argv) {
     if (values[key] !== undefined) values[key] = parseRelated(values[key]);
   }
   if (command === 'start' && !values.by?.trim()) throw new Error('start 必須用 --by 註明接手的 agent');
+
+  if (values.items !== undefined) values.items = parseItems(values.items);
 
   const { project: projectName, 'body-file': bodyFile, 'blocked-by': blockedBy, ...fields } = values;
   if (blockedBy) fields.blockedBy = blockedBy;
@@ -673,17 +760,24 @@ async function main(argv) {
     console.log(`已接手：${formatTask(task)}`);
     printTasks('前置任務尚未完成，這筆還不能結案', blockers);
     printReferences(references);
+  } else if (command === 'check') {
+    const { task, checklist, changed } = await checkItems(client, positionals[0], fields);
+    console.log(formatTask(task));
+    if (fields.items) console.log(changed.length ? `已${fields.undo ? '取消勾選' : '勾選'}第 ${changed.join('、')} 項` : '沒有需要變更的項目');
+    for (const item of checklist) console.log(formatItem(item));
   } else if (command === 'done') {
-    const { already, task, workLogLinked, workLogCount, unblocked } = await completeTask(client, positionals[0], fields);
+    const { already, task, workLogLinked, workLogCount, unblocked, unchecked } = await completeTask(client, positionals[0], fields);
     console.log(`${already ? '先前已完成' : '已完成'}：${formatTask(task)}`);
     if (workLogLinked) console.log('已連結今天的工作日誌');
     else if (!already) console.log(`注意：今天的工作日誌有 ${workLogCount} 頁，未連結，請手動處理`);
     printTasks('以下任務的前置已全部完成，確認是否可以動工或結案', unblocked);
+    printUnchecked(task.id, unchecked);
   } else {
-    const { task, blockers } = await updateTask(client, positionals[0], fields);
+    const { task, blockers, unchecked } = await updateTask(client, positionals[0], fields);
     console.log(`已更新：${formatTask(task)}`);
     printTasks('未完成的前置任務', blockers);
     for (const warning of blockerDueWarnings(task, blockers)) console.log(warning);
+    printUnchecked(task.id, unchecked);
   }
 }
 

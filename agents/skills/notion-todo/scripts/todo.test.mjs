@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-  addTask, blockerDueWarnings, buildFilter, buildProperties, completeTask, createClient, dueWarnings, fillTemplate, findProject, formatTask,
-  listWithBlockers, normalizeTitle, parseId, parseRelated, parseSections, repoNameFromRemote, sectionReplacements, showTask, startTask, taipeiDate,
+  addTask, blockerDueWarnings, buildFilter, buildProperties, checkItems, completeTask, createClient, dueWarnings, fillTemplate, findProject, formatTask,
+  listWithBlockers, normalizeTitle, parseChecklist, parseId, parseItems, parseRelated, parseSections, repoNameFromRemote, sectionReplacements, showTask, startTask, taipeiDate,
   taipeiDateTime, updateTask,
 } from './todo.mjs';
 
@@ -60,7 +60,7 @@ function matches(p, filter) {
 }
 
 // 以記憶體內的頁面模擬 Notion；onCreate 可模擬建立失敗。
-function fakeNotion(pages, { onCreate, bodies = {}, warnings, logs = [workLog('log-old', '2020-01-01'), workLog('log-today', taipeiDate())], properties = schema } = {}) {
+function fakeNotion(pages, { onCreate, afterPatch, bodies = {}, warnings, logs = [workLog('log-old', '2020-01-01'), workLog('log-today', taipeiDate())], properties = schema } = {}) {
   const calls = [];
   const fetch = async (url, { method, body }) => {
     const route = new URL(url).pathname.replace('/v1', '');
@@ -68,7 +68,14 @@ function fakeNotion(pages, { onCreate, bodies = {}, warnings, logs = [workLog('l
     calls.push({ method, route, data });
     if (route.endsWith('/markdown')) {
       const id = route.split('/')[2];
-      if (method === 'PATCH') return reply(200, { warnings });
+      if (method === 'PATCH') {
+        for (const { old_str, new_str } of data.update_content?.content_updates ?? []) {
+          if ((bodies[id] ?? '').split(old_str).length > 2) return reply(400, { code: 'validation_error', message: '多處符合' });
+          if (bodies[id] !== undefined) bodies[id] = bodies[id].replace(old_str, () => new_str);
+        }
+        afterPatch?.(bodies, id);
+        return reply(200, { warnings });
+      }
       return reply(200, { markdown: id === 'tpl' ? TEMPLATE : bodies[id] ?? '' });
     }
     if (route === '/data_sources/logs/query') return reply(200, { results: logs, has_more: false });
@@ -347,6 +354,56 @@ test('取代需要內文，且部分段落未更新時報錯', async () => {
   const { client } = fakeNotion([page(5, '任務')], { bodies: { 'page-5': '# 背景\n\n舊' }, warnings: [{ code: 'no_match' }] });
   await assert.rejects(updateTask(client, '5', { replace: true }), /--body-file/);
   await assert.rejects(updateTask(client, '5', { body, replace: true }), /沒有更新成功/);
+});
+
+const CHECKLIST = '# 驗收標準\n\n- [ ] A\n\t- <code>x.cs:1</code>\n- [ ] AB [連結](https://example.test/a?b=1&c=$&)\n- [x] C\n```\n- [ ] 範例\n```\n\n# 變更\n\n- [ ] A\n- [ ] API 更變';
+
+test('只列出驗收標準段落的項目', () => {
+  assert.deepEqual(parseChecklist(CHECKLIST).map((i) => [i.number, i.checked, i.text]), [
+    [1, false, 'A'], [2, false, 'AB [連結](https://example.test/a?b=1&c=$&)'], [3, true, 'C'],
+  ]);
+  assert.deepEqual(parseChecklist('# 背景\n\n- [ ] A'), []);
+  assert.deepEqual(parseItems('1, 3,1'), [1, 3]);
+  assert.throws(() => parseItems('1,a'), /格式錯誤/);
+});
+
+test('勾選只改指定行，重複或前綴相同的行與其他內容不變，可取消', async () => {
+  const bodies = { 'page-5': CHECKLIST };
+  const { client, writes } = fakeNotion([page(5, '任務')], { bodies });
+  const { changed } = await checkItems(client, '5', { items: [1, 2, 3] });
+  assert.deepEqual(changed, [1, 2]);
+  assert.equal(bodies['page-5'], CHECKLIST.replace('- [ ] A\n\t', '- [x] A\n\t').replace('- [ ] AB', '- [x] AB'));
+  assert.equal(writes().length, 2);
+  await checkItems(client, '5', { items: [1, 2], undo: true });
+  assert.equal(bodies['page-5'], CHECKLIST);
+});
+
+test('列出、已勾選或編號無效時不寫入', async () => {
+  const { client, writes } = fakeNotion([page(5, '任務'), page(6, '空白')], { bodies: { 'page-5': CHECKLIST } });
+  assert.equal((await checkItems(client, '5')).checklist.length, 3);
+  assert.deepEqual((await checkItems(client, '5', { items: [3] })).changed, []);
+  await assert.rejects(checkItems(client, '5', { items: [1, 4] }), /沒有第 4 項/);
+  await assert.rejects(checkItems(client, '5', { undo: true }), /--items/);
+  await assert.rejects(checkItems(client, '6'), /沒有勾選項目/);
+  assert.equal(writes().length, 0);
+});
+
+test('勾選後其他內容改變就停止，附件簽章更新不算', async () => {
+  const file = '\n\n![圖](https://files.test/a.png?sig=1)';
+  const run = (afterPatch) => {
+    const { client, writes } = fakeNotion([page(5, '任務')], { bodies: { 'page-5': CHECKLIST + file }, afterPatch });
+    return { result: checkItems(client, '5', { items: [1, 2] }), writes };
+  };
+  await run((bodies, id) => { bodies[id] = bodies[id].replace(/sig=\d/, 'sig=2'); }).result;
+  const lost = run((bodies, id) => { bodies[id] = bodies[id].replace(file, ''); });
+  await assert.rejects(lost.result, /與預期不符/);
+  assert.equal(lost.writes().length, 1);
+});
+
+test('結案或待驗收時回報未勾選的驗收標準', async () => {
+  const { client } = fakeNotion([page(5, '任務')], { bodies: { 'page-5': CHECKLIST } });
+  assert.deepEqual((await updateTask(client, '5', { state: '待驗收' })).unchecked.map((i) => i.number), [1, 2]);
+  assert.deepEqual((await completeTask(client, '5')).unchecked.map((i) => i.number), [1, 2]);
 });
 
 const blockersOf = (call) => call.data.properties['前置任務'].relation.map((ref) => ref.id);
