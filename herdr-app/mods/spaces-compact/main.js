@@ -3,7 +3,7 @@
 
 import { View, div, svg } from "gpui-kit";
 import { v_flex, h_flex, ScrollHandle } from "gpui-base";
-import { spaces, machines, panes, run, openOverlay, exec, hc, theme, shared, setShared, watchFolder, window, layout } from "herdr";
+import { spaces, machines, panes, run, openOverlay, exec, hc, theme, shared, setShared, watchFolder, window, layout, checking } from "herdr";
 
 function find(node, id) {
   if (node?.id === id) return node;
@@ -100,6 +100,7 @@ export default class Spaces extends View {
       for (const state of Object.values(this.reconnecting)) state.busy = false;
     } catch { this.reconnecting = {}; }
     try { this.folded = new Set(JSON.parse(localStorage.getItem("machines.folded") ?? "[]")); } catch { this.folded = new Set(); }
+    if (checking()) return;
     this.refreshMachines(cx);
     cx.timer.every(15000, cx => this.refreshMachines(cx));
     // Refresh only when the refs could have changed (see `due`).
@@ -435,6 +436,18 @@ export default class Spaces extends View {
     });
   }
 
+  // 主分支或與 Space 同名的分支不另占一行；未縮排的 worktree 仍要標示所屬 Repo。
+  redundantBranch(w, branch, git, tree) {
+    if (!branch || (git?.linked && !tree)) return false;
+    return branch === "main" || branch === "master" || branch.split("/").pop().toLowerCase() === w.name.toLowerCase();
+  }
+
+  aheadBehind(git, t) {
+    return [["ahead", "\u2191", t.ansi2], ["behind", "\u2193", t.ansi1]]
+      .filter(([key]) => git?.[key] > 0)
+      .map(([key, arrow, color]) => div().flex_none().text_size(11.5).text_color(color).child(`${arrow}${git[key]}`));
+  }
+
   gitLine(branch, git, tree, selected, t) {
     const label = git?.linked && !tree ? `${git.name} · ${branch}` : branch;
     return h_flex()
@@ -447,23 +460,25 @@ export default class Spaces extends View {
       .child(div().min_w(0).truncate()
         .when(selected, el => el.px(2).rounded(3).bg(t.accent).text_color(t.canvas).font_bold())
         .child(label))
-      .when(git?.ahead > 0, (el) => el.child(div().flex_none().text_color(t.ansi2).child(`\u2191${git.ahead}`)))
-      .when(git?.behind > 0, (el) => el.child(div().flex_none().text_color(t.ansi1).child(`\u2193${git.behind}`)));
+      .children(this.aheadBehind(git, t));
   }
 
   row({ w, i, g, branch, tree }, t) {
     const on = w.active;
+    const hidden = this.redundantBranch(w, branch, g, tree);
+    const twoLines = Boolean(branch) && !hidden;
     const fromIndex = this.pressed === null ? -1 : spaces().findIndex(s => s.id === this.pressed);
     const row = v_flex()
       .relative()
       .id(`space-${w.id}`)
       .pl(tree ? 18 : 6)
       .pr(6)
-      .h(branch ? 36 : 25)
+      .h(twoLines ? 36 : 25)
       .flex_none()
       .justify_center()
       .rounded(5);
     return styleSpaceRow(row, w, t)
+      .when(hidden, (el) => el.tooltip(branch))
       .when(this.pressed === w.id && this.over !== w.id, (el) => el.opacity(0.5))
       .when(this.pressed !== null && this.over === w.id && this.pressed !== w.id, (el) => el.child(
         div().absolute().left(0).right(0).h(2).bg(t.accent)
@@ -501,9 +516,10 @@ export default class Spaces extends View {
           .when(Boolean(tree), el => el.child(svg("mods/workspace-chrome/branch.svg").size(13).flex_none().text_color(t.dim)))
           .child(v_flex().min_w(0).flex_1()
             .child(div().min_w(0).truncate().text_color(t.foreground)
-              .when(Boolean(branch), el => el.line_height("135%"))
+              .when(twoLines, el => el.line_height("135%"))
               .when(on, el => el.font_bold()).child(w.name))
-            .when(Boolean(branch), el => el.child(this.gitLine(branch, g, tree, on, t))))
+            .when(twoLines, el => el.child(this.gitLine(branch, g, tree, on, t))))
+          .when(hidden, el => el.children(this.aheadBehind(g, t)))
           .child(h_flex().w(12).flex_none().items_center().justify_center().child(statusDot(t, w.status))),
       );
   }

@@ -79,6 +79,9 @@ const SORTS = [
   { id: "grouped", label: "Grouped by space", icon: "layers" },
 ];
 const sortOf = () => SORTS.find((s) => s.id === shared("agents.sort")) ?? SORTS[0];
+// 閒置超過一天的 agent 另成一組，預設收合。
+const STALE_AFTER = 24 * 3600000;
+const STALE = "sec-stale";
 const SECTION = { 4: "Needs you", 3: "Done", 2: "Working", 1: "Idle" };
 const SECTION_STATUS = { 4: "blocked", 3: "done", 2: "working" };
 
@@ -99,7 +102,7 @@ function icon(p, size, color) {
 export default class Agents extends View {
   init(_props, cx) {
     if (props()?.sortMenu) return;
-    this.folded = new Set();
+    this.folded = new Set([STALE]);
     // Each agent's last state and when it changed (ms), kept across restarts.
     try { this.changed = JSON.parse(localStorage.getItem("changed") ?? "{}"); } catch { this.changed = {}; }
     if (!this.changed || typeof this.changed !== "object" || Array.isArray(this.changed)) this.changed = {};
@@ -220,7 +223,7 @@ export default class Agents extends View {
         .when(l === "└" || l === "├", el => el.border_b(1.5).rounded_bl(6))))
       .when(Boolean(pic), el => el.child(div().mr(8).child(pic)))
       .child(div().flex_1().truncate()
-        .text_color(claudeModeColor(t, k, k.report?.app) ?? (on ? t.foreground : t.muted))
+        .text_color(on ? t.foreground : t.muted)
         .child(k.name || k.template || k.program?.name || k.address))
       .child(this.status(t, { status: st }, compact));
   }
@@ -228,7 +231,9 @@ export default class Agents extends View {
   // compact: a ! for blocked where a header already says "Needs you".
   status(t, a, compact = false) {
     const color = t[a.status] ?? t.dim;
-    if (a.status === "working") return svg("mods/workspace-chrome/spinner.svg").size(12).mx(1).flex_none().text_color(t.working).spin(900);
+    // 旋轉的 SVG 會在貼圖邊界外取樣到鄰近圖示的像素；圖示四周留白，再裁掉外圍。
+    if (a.status === "working") return div().relative().size(14).flex_none().overflow_hidden()
+      .child(svg("mods/agents-claude-mode/spinner.svg").absolute().top(-4).left(-4).size(22).text_color(t.working).spin(900));
     if (a.status === "blocked" && compact) return div().size(14).flex_none().rounded(4).bg(t.blocked + "26").text_size(10.5).font_bold().text_color(t.blocked).flex().items_center().justify_center().child("!");
     if (a.status === "blocked") return div().flex_none().px(6).h(18).rounded(5).bg(t.blocked + "26").text_size(10.5).font_semibold().text_color(t.blocked).flex().items_center().child("Needs you");
     // Idle: a ring; done: a dot.
@@ -261,9 +266,14 @@ export default class Agents extends View {
     const urgency = new Map(list.map((a) => [a.address, Math.max(this.rank(a), ...this.tree(all, a.address).map((s) => kidRank(s.t)))]));
     const rankOf = (a) => urgency.get(a.address);
     if (byPriority) list = [...list].sort((x, y) => rankOf(y) - rankOf(x) || this.since(y) - this.since(x) || y.seq - x.seq);
-    const pinned = list.filter((a) => a.pinned);
-    const rest = list.filter((a) => !a.pinned);
-    list = [...pinned, ...rest];
+    // 需要使用者處理的排最前面，釘選的也一樣；依 Space 分組時維持原本順序。
+    const needsYou = (a) => byPriority && rankOf(a) === RANK.blocked;
+    const isStale = (a) => byPriority && !a.pinned && rankOf(a) <= RANK.idle && now - this.since(a) > STALE_AFTER;
+    const urgent = list.filter(needsYou);
+    const pinned = list.filter((a) => a.pinned && !needsYou(a));
+    const rest = list.filter((a) => !a.pinned && !needsYou(a) && !isStale(a));
+    const stale = list.filter(isStale);
+    list = [...urgent, ...pinned, ...rest, ...stale];
     setAgentOrder(list.map((a) => a.address));
 
     const withKids = (a, i) => {
@@ -299,7 +309,7 @@ export default class Agents extends View {
         .when(!open, (el) => el.child(String(subs.length)));
     };
 
-    // A row reads "space \u00b7 detail": the detail is a tab someone named or the
+    // A row reads detail over "space \u00b7 time": the detail is a tab someone named or the
     // agent's own title, never an automatic tab number unless two rows would
     // otherwise read the same.
     // Read the pane snapshot once: every host read copies the whole list into JS.
@@ -362,15 +372,16 @@ export default class Agents extends View {
       // Under a space header the space goes without saying; an automatic tab number says nothing.
       // Without a space header above (priority, pinned) the row names its space.
       const full = byPriority || isPinned;
-      const name = full ? a.space_name || label(a) : more ?? (/^\d+$/.test(label(a)) ? a.program?.name || label(a) : label(a));
-      // Only color the repo name; in grouped rows the main text is the session title.
-      const modeColor = full && a.space_name ? claudeModeColor(t, terminalByAddress.get(a.address), a.app) : undefined;
-      const hasDetail = full && Boolean(more);
-      const nameColor = modeColor ?? (idle ? t.muted : t.foreground);
+      const name = full ? more ?? (a.program?.name || label(a)) : more ?? (/^\d+$/.test(label(a)) ? a.program?.name || label(a) : label(a));
+      const nameColor = idle ? t.muted : t.foreground;
+      // 權限模式只替第二行的 Repo 名稱上色，標題維持中性色。
+      const modeColor = full ? claudeModeColor(t, terminalByAddress.get(a.address), a.app) : undefined;
+      const age = when ? duration(now - when) : null;
+      const meta = [machine, age].filter(Boolean).join(" \u00b7 ");
       return h_flex()
         .id(`ag-${a.address}`)
         .px(8)
-        .h(30)
+        .h(full ? 42 : 30)
         .flex_none()
         .rounded(8)
         .items_center()
@@ -390,29 +401,35 @@ export default class Agents extends View {
             this.folded.has(a.address) ? this.folded.delete(a.address) : this.folded.add(a.address);
             cx.notify();
           })).child(pic)))
-        .child(h_flex().flex_1().min_w(0).gap(5).items_center()
-          .child(div().min_w(0).flex_shrink(1).truncate().text_color(nameColor)
-            .when(!hasDetail, el => el.max_w(200))
-            .child(name))
-          // Session 先分配 45%；Repo 較短時，Session 再填滿剩餘空間。
-          .when(hasDetail, el => el.child(div().flex_basis("45%").flex_shrink(0).flex_grow(1)
-            .min_w(0).truncate().text_color(t.dim).child(`\u00b7 ${more}`))))
-        .when(Boolean(machine), el => el.child(div().text_size(10).text_color(t.dim).child(machine)))
+        .child(v_flex().flex_1().min_w(0)
+          .child(div().min_w(0).truncate().text_color(nameColor).child(name))
+          .when(full, el => el.child(h_flex().min_w(0).gap(5).items_center().text_size(11).text_color(t.dim)
+            .when(Boolean(a.space_name), el => el.child(div().min_w(0).truncate().text_color(modeColor ?? t.dim).child(a.space_name)))
+            .when(Boolean(meta), el => el.child(div().flex_none().child(a.space_name ? `\u00b7 ${meta}` : meta))))))
+        .when(!full && Boolean(machine), el => el.child(div().text_size(10).text_color(t.dim).child(machine)))
         .when(subs.length > 0, el => el.child(fold(a, subs)))
         .when(this.hovered === a.address, el => el.child(pin))
-        .when(this.hovered !== a.address && Boolean(when), el => el.child(div().flex_none().text_size(11).text_color(t.dim).child(duration(now - when))))
-        .child(this.status(t, a, byPriority && !isPinned));
+        .when(!full && this.hovered !== a.address && Boolean(age), el => el.child(div().flex_none().text_size(11).text_color(t.dim).child(age)))
+        .child(this.status(t, a, byPriority));
     };
 
     // Groups in list order: spaces (grouped) or priority sections. Agents of a
     // space are next to each other in agents(), so neighbours make a group.
-    const groups = pinned.length ? [{ id: "pinned", label: "Pinned", status: null, members: pinned }] : [];
+    const groups = [];
+    if (urgent.length) groups.push({ id: `sec-${RANK.blocked}`, label: SECTION[RANK.blocked], status: "blocked", members: urgent });
+    if (pinned.length) groups.push({ id: "pinned", label: "Pinned", status: null, members: pinned });
     for (const a of rest) {
       const r = rankOf(a) || RANK.idle;
       const id = byPriority ? `sec-${r}` : `sp-${a.space}`;
       if (groups.at(-1)?.id === id) groups.at(-1).members.push(a);
       else groups.push({ id, label: byPriority ? SECTION[r] : a.space_name || "", status: byPriority ? SECTION_STATUS[r] : null, members: [a] });
     }
+
+    if (stale.length) groups.push({ id: STALE, label: "Idle over 1 day", status: null, members: stale });
+
+    // 收合久置群組時，仍保留目前正在看的 agent（或其子代理）那一列。
+    const inView = (a) => a.focused || this.tree(all, a.address).some((s) => s.t.address === shown);
+    const visible = (g) => !this.folded.has(g.id) ? g.members : g.id === STALE ? g.members.filter(inView) : [];
 
     // A group's header; it folds the group. Folded, it says how many and the most urgent state.
     const header = (g) => {
@@ -443,7 +460,7 @@ export default class Agents extends View {
     };
     const rows = collapsed
       ? list.flatMap(withKids)
-      : groups.flatMap((g) => [header(g), ...(this.folded.has(g.id) ? [] : g.members.flatMap(withKids))]);
+      : groups.flatMap((g) => [header(g), ...visible(g).flatMap(withKids)]);
 
     return v_flex()
       .size_full()

@@ -181,6 +181,11 @@ const PLATFORMS = [
         type: 'dir',
       },
       {
+        src: path.join(HERDR_APP_SRC, 'mods', 'sidebar-footer'),
+        dst: path.join(root, 'mods', 'sidebar-footer'),
+        type: 'dir',
+      },
+      {
         src: path.join(HERDR_APP_SRC, 'mods', 'agents-claude-mode'),
         dst: path.join(root, 'mods', 'agents-claude-mode'),
         type: 'dir',
