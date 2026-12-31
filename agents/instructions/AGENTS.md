@@ -42,6 +42,7 @@
   - Bug 修復：`fix / 問題描述`
   - 緊急修復：`hotfix / 問題描述`
   - 發版：`release/v 版本號`
+- Git worktree 一律建立在專案根目錄的 `.claude/worktrees/<名稱>`，不使用 `.worktrees/` 或其他位置；既有的 worktree 不搬移，用完再清理。建立前確認該目錄已被 Git 忽略
 - commit 前不得跳過 `--no-verify`，除非明確說明原因
 - 禁止 commit `.env` 或任何包含 API key/token 的內容
 

@@ -16,12 +16,28 @@ Herdr 有兩套彼此獨立的產品，指令、ID 與環境變數都不通用�
 hc run --bg --name <任務名> --cwd <repo> opencode --prompt "<任務>。完成或卡住時執行 hc send <自己的 HC_TERMINAL_ID 實際值> 回報。不要再啟動其他 agent。"
 ```
 
+- **位置由 hook 檢查**：Claude Code 與 OpenCode 會在 `hc run` 執行前核對。`HC_TERMINAL_ID` 屬於別的專案時會阻擋（背景工作可能沿用常駐程序的舊編號），改用下方「編號不屬於目前專案」的做法；`--cwd` 或 space 在別的專案時，會請使用者確認。被拒絕時不要換寫法繞過。Codex 沒有這項檢查，派工前要自己執行 `hc get <HC_TERMINAL_ID>` 核對 `cwd`。
 - **選哪個工具**：使用者有指定就照指定；沒指定時用 `opencode`，並在回報中說明。專案規範或記憶另有規定時依其規定。
 - **不要在背後用其他方式執行**：不用內建的 Agent 工具（包括其中的 `developer`、`reviewer`），也不用 `opencode run`、`claude -p`、`codex exec`。使用者會在 Herdr 看不到進度，也無法介入。唯讀的一次性查詢例外，見 core-app.md。
 - **新任務一律開新的子代理**：`hc send` 只送給本 session 自己建立、且正在做同一項任務的代理。`hc ls` 列出的其他代理即使閒置、在同一個專案，也是使用者的，除非使用者指名要用它。
-- **不要開成獨立的主視窗**：使用者沒有要求開分頁或分割時，不用 `herdr-app do tab.new`、`space.new`、`pane.split`，也不加 `--no-parent` 或 `--label herdr.space=...`。
+- **不要開成獨立的主視窗**：使用者沒有要求開分頁或分割時，不用 `herdr-app do tab.new`、`space.new`、`pane.split`，也不加 `--no-parent` 或 `--label herdr.space=...`。編號不屬於目前專案時例外。
 - 啟動後確認回應中的 `parent` 等於自己的 `HC_TERMINAL_ID`，並告訴使用者代理名稱與位址。
 - 自己就是被派出的子代理時，直接完成任務，不要再往下派工。
+
+### 編號不屬於目前專案
+
+不要掛在那個終端機底下，也不要往它回報：代理會顯示在別的專案，回報會送進另一個工作階段，那個終端機結束時代理也會跟著結束。改為：
+
+1. 找出目前專案的 space id：先用 `hc ls` 找 `cwd` 在目前專案的終端機，再從 `herdr-app ls` 查它在哪個 space。不要看 space 的 `folder`，它常是別的專案。啟動時指定，prompt 不寫 `hc send`：
+
+   ```bash
+   hc run --bg --no-parent --label herdr.space=<id> --name <任務名> --cwd <repo> opencode --prompt "<任務>。完成或卡住時在最後一則回覆說明狀態，不要執行 hc send。不要再啟動其他 agent。"
+   ```
+
+2. 由派工的一方用 `hc wait <任務名>` 等待，再用 `hc read <任務名>` 或報告檔確認結果。
+3. 找不到目前專案的 space 時，不要自行建立，先問使用者要放在哪裡。
+
+已經開錯的代理不用重啟：用 `hc label <位址> herdr.space=<id>` 移到正確的 space，並通知它不要再往原編號回報。
 
 指定角色、模型、等待與收尾的做法見 [references/core-app.md](references/core-app.md)。
 

@@ -81,9 +81,9 @@ Agent 共用資產位於 `agents/`。Herdr TUI 設定位於 `terminal/herdr/`，
 
 Skills 採逐一連結（每個 skill 一條 symlink）而非整個目錄連結，方便個別啟用或停用。
 
-OpenCode 可用 `node scripts/link.mjs --platform opencode` 建立連結，再用 `opencode plugin list` 確認 `block-test-commands`、`protect-destructive-paths`、`block-herdr-server-stop`、`block-no-verify` 已載入。若同名插件已是一般檔案，腳本會跳過；請先將舊檔備份到 `plugins/` 目錄之外。
+OpenCode 可用 `node scripts/link.mjs --platform opencode` 建立連結，再用 `opencode plugin list` 確認 `block-test-commands`、`protect-destructive-paths`、`block-herdr-server-stop`、`block-no-verify`、`guard-project-scope` 已載入。若同名插件已是一般檔案，腳本會跳過；請先將舊檔備份到 `plugins/` 目錄之外。
 
-OpenCode 的 `block-test-commands` 優先使用 repo 內的 `agents/hooks/block-test-commands.mjs`，該檔不存在時使用 `~/.claude/hooks/block-test-commands.mjs`。Claude Code 的 `PreToolUse` 只掛一支 `pre-tool-guard.mjs`，在同一個 Node.js 程序內執行 `block-herdr-server-stop`、`protect-destructive-paths`、`block-test-commands`、`block-no-verify` 與 `protect-dotenv`，避免多個 session 同時運行時每次工具呼叫都啟動多個程序而逾時。決策優先序為 deny > ask > 改寫指令。這些檔案透過 `~/.claude/hooks/` 的連結呼叫；若該處已有同名一般檔案，腳本會跳過，請先備份並移開舊檔再重新連結。
+OpenCode 的 `block-test-commands` 優先使用 repo 內的 `agents/hooks/block-test-commands.mjs`，該檔不存在時使用 `~/.claude/hooks/block-test-commands.mjs`。Claude Code 的 `PreToolUse` 只掛一支 `pre-tool-guard.mjs`，在同一個 Node.js 程序內執行 `block-herdr-server-stop`、`protect-destructive-paths`、`block-test-commands`、`block-no-verify`、`guard-project-scope` 與 `protect-dotenv`，避免多個 session 同時運行時每次工具呼叫都啟動多個程序而逾時。決策優先序為 deny > ask > 改寫指令。這些檔案透過 `~/.claude/hooks/` 的連結呼叫；若該處已有同名一般檔案，腳本會跳過，請先備份並移開舊檔再重新連結。
 
 要在 OpenCode 與 Claude Code 自動允許 Herdr/hc 指令，先執行 `node scripts/link.mjs --platform opencode,claude`。將 [`settings/opencode/opencode.json`](../settings/opencode/opencode.json) 的 `permissions` 規則合併到 OpenCode 全域設定；將 [`settings/claude/settings.json`](../settings/claude/settings.json) 的 Herdr/hc `permissions.allow` 規則與呼叫 `pre-tool-guard.mjs` 的 `PreToolUse` 項目合併到 Claude Code 全域設定。兩邊的 hook 會阻擋指令文字中出現的 `hc server stop/restart`、`herdr server stop` 與 `herdr session stop`。
 
@@ -148,6 +148,15 @@ Herdr 可用 `node scripts/link.mjs --platform herdr,herdr-app` 建立連結（�
 `agents/hooks/protect-destructive-paths.js` 提供毀滅性路徑操作的防護攔截，說明見 [protect-destructive-paths.md](protect-destructive-paths.md)。
 
 `agents/hooks/block-no-verify.mjs` 偵測 agent 透過 Bash 或 PowerShell 執行 `git commit --no-verify`（含 `-n` 與 `-an`、`-nm` 等合併旗標）或 `git push --no-verify`。這些旗標會跳過提交或推送前的 hook。Claude Code 會要求確認；OpenCode 的 shell 啟動前 hook 無法發出確認，因此 `block-no-verify` 插件會直接阻擋並要求移除旗標。
+
+`agents/hooks/guard-project-scope.mjs` 避免 worktree 與 Herdr 子代理開在錯誤的位置，Claude Code 與 OpenCode 共用同一套判斷。是否同一專案以 Git repo 為準（包含它的所有 worktree），沒有 Git 的資料夾則以相同目錄或子目錄為準。
+
+| 指令 | 阻擋 | 請使用者確認 |
+| --- | --- | --- |
+| `git worktree add` | 不在專案根目錄的 `.claude/worktrees/` 內，或該目錄未被 Git 忽略 | 建在其他專案，或路徑含變數而無法判斷 |
+| `hc run` | 會掛到其他專案的終端機底下 | `--cwd` 或 `herdr.space` 屬於其他專案、使用 `--on`，或無法判斷 |
+
+使用前先將 `.claude/worktrees/` 加入全域 Git 忽略檔（見 [`settings/.gitignore_global`](../settings/.gitignore_global)）。腳本檔內的指令、`herdr-app do`、舊版 `herdr` TUI、OpenCode 內建的 `--worktree` 與 Codex 不在檢查範圍內。Heredoc 內文若有以這些指令開頭的行，也會被當成指令檢查；需要寫入這類內容時請改用寫檔工具。
 
 ## Git 機密檢查（pre-commit）
 

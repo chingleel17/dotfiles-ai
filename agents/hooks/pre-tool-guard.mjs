@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { BLOCK_REASON as HERDR_REASON, isHerdrServerStop } from './block-herdr-server-stop.mjs';
 import { NO_VERIFY_REASON, hasNoVerify } from './block-no-verify.mjs';
 import { evaluateTestCommand } from './block-test-commands.mjs';
+import { evaluateProjectScope } from './guard-project-scope.mjs';
 import { ASK_REASON, DENY_REASON, evaluate as dotenvDecision } from './protect-dotenv.mjs';
 
 const { evaluate: destructiveDecision } = createRequire(import.meta.url)('./protect-destructive-paths.js');
@@ -31,18 +32,29 @@ export function decide(payload, env = process.env) {
     const destructive = destructiveDecision(payload, env);
     if (destructive) return destructive;
 
+    const scope = evaluateProjectScope(input.command, {
+      cwd: payload.cwd, project: env.CLAUDE_PROJECT_DIR || payload.cwd, env,
+    });
+    if (scope?.decision === 'deny') return deny(scope.reason);
+
     const testing = evaluateTestCommand(input.command, { cwd: payload.cwd, environment: env });
     // 改寫指令時保留 dotenv 的詢問，避免 updatedInput 蓋過 ask。
     if (testing?.command) {
       const noVerify = hasNoVerify(testing.command)
         ? { permissionDecision: 'ask', permissionDecisionReason: `${NO_VERIFY_REASON}請確認是否要繼續。` }
         : {};
-      return output({ ...noVerify, ...dotenvFields, updatedInput: { ...input, command: testing.command } });
+      const scopeFields = scope
+        ? { permissionDecision: 'ask', permissionDecisionReason: scope.reason }
+        : {};
+      return output({ ...noVerify, ...dotenvFields, ...scopeFields, updatedInput: { ...input, command: testing.command } });
     }
     if (testing) {
       return dotenv === 'deny'
         ? output(dotenvFields)
         : output({ permissionDecision: testing.decision, permissionDecisionReason: testing.reason });
+    }
+    if (scope && dotenv !== 'deny') {
+      return output({ permissionDecision: 'ask', permissionDecisionReason: scope.reason });
     }
     if (hasNoVerify(input.command)) {
       return output({ permissionDecision: 'ask', permissionDecisionReason: `${NO_VERIFY_REASON}請確認是否要繼續。` });

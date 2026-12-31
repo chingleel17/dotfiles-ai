@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 const hook = fileURLToPath(new URL('./pre-tool-guard.mjs', import.meta.url));
 const home = path.join(path.parse(hook).root, 'pre tool guard test home');
 const env = Object.fromEntries(
-  Object.entries(process.env).filter(([key]) => !/^(APP_ENV$|DB_|APP_CONFIG_CACHE$)/i.test(key)),
+  Object.entries(process.env).filter(([key]) => !/^(?:APP_ENV$|DB_|APP_CONFIG_CACHE$|HC_|CLAUDE_PROJECT_DIR$)/i.test(key)),
 );
 
 function run(payload, input = JSON.stringify(payload)) {
@@ -84,6 +84,22 @@ test('符合隔離條件時改寫為 testing 環境', (t) => {
   const noVerify = decide('Bash', { command: 'php artisan test; git commit --no-verify -m x' }, cwd);
   assert.equal(noVerify.permissionDecision, 'ask');
   assert.equal(noVerify.updatedInput.command, 'php artisan test --env=testing; git commit --no-verify -m x');
+});
+
+test('worktree 與 hc run 套用專案範圍檢查', (t) => {
+  const cwd = mkdtempSync(path.join(tmpdir(), 'pre-tool-guard-'));
+  t.after(() => rmSync(cwd, { recursive: true, force: true }));
+  spawnSync('git', ['init', cwd]);
+  writeFileSync(path.join(cwd, '.env.testing'), 'APP_ENV=testing\nDB_CONNECTION=sqlite\nDB_DATABASE=:memory:\n');
+
+  assert.equal(decide('Bash', { command: 'git worktree add ../x' }, cwd).permissionDecision, 'deny');
+  const run = `hc run --cwd "${path.dirname(cwd)}" opencode`;
+  assert.equal(decide('PowerShell', { command: run }, cwd).permissionDecision, 'ask');
+
+  const testing = decide('Bash', { command: `php artisan test; ${run}` }, cwd);
+  assert.equal(testing.permissionDecision, 'ask');
+  assert.match(testing.permissionDecisionReason, /另一個專案/);
+  assert.match(testing.updatedInput.command, /--env=testing/);
 });
 
 test('無法解析輸入時以 exit 2 阻擋', () => {

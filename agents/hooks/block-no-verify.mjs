@@ -1,12 +1,12 @@
 export const NO_VERIFY_REASON = 'Git 的 --no-verify（git commit 也可用 -n）會跳過 hook，包括提交前的機密檢查或推送前的檢查。';
 
-const SHELL_TOKENS = /#[^\r\n]*|[;&|()\r\n]|(?:[\d*]*>>?&?|\d*<<?&?)|(?:'[^']*'|"(?:\\["\\]|`"|[^"])*"|[\\`][ \t;&|()<>"'`]|[^\s;&|()<>"'])+/g;
-const REDIRECTION = /^(?:[\d*]*>>?&?|\d*<<?&?)$/;
+export const SHELL_TOKENS = /#[^\r\n]*|[;&|()\r\n]|(?:[\d*]*>>?&?|\d*<<?&?)|(?:'[^']*'|"(?:\\["\\]|`"|[^"])*"|[\\`][ \t;&|()<>"'`]|[^\s;&|()<>"'])+/g;
+export const REDIRECTION = /^(?:[\d*]*>>?&?|\d*<<?&?)$/;
 const GIT_GLOBAL_VALUE = /^(?:-[cC]|--(?:git-dir|work-tree|namespace|config-env|super-prefix|attr-source))$/;
 const COMMIT_LONG_VALUE = /^--(?:message|file|author|date|reedit-message|reuse-message|fixup|squash|trailer|template|cleanup|pathspec-from-file|unified|inter-hunk-context)$/;
 const PUSH_LONG_VALUE = /^--(?:repo|receive-pack|exec|recurse-submodules|push-option)$/;
 
-function unquote(token) {
+export function unquote(token) {
   return token.replace(
     /'([^']*)'|"((?:\\["\\]|`"|[^"])*)"|[\\`]([ \t;&|()<>"'`])/g,
     (_, single, double, escaped) => single ?? double?.replace(/[\\`]"/g, '"') ?? escaped,

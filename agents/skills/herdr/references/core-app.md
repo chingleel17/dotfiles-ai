@@ -6,6 +6,8 @@
 
 ## 委派 agent（例如封存 OpenSpec、code review）
 
+以下範例的 `$env:HC_TERMINAL_ID` 都以它屬於目前專案為前提。hook 會在執行前核對；被阻擋時照「編號不屬於目前專案」處理，不使用 `hc send` 回報。
+
 1. 先執行 `hc templates`，看有沒有現成角色（reviewer、simplifier 等）可用。
 2. 一律用 `--bg` 啟動，給名稱、明確的 cwd 與範圍，並把第一個任務直接放在 `run` 裡（對開機中的 agent 才 `send`，訊息可能會遺失）：
 
@@ -112,7 +114,7 @@ herdr-app do tab.new --name "v2 archive" --argv '["opencode"]' --task "..." --fo
 
 - 用 `herdr-app` 開的代理是獨立分頁，不是目前 session 的子代理；一般派工請用 `hc run --bg`。
 - 新的 space 和 tab 會立刻顯示，只在使用者要求時才建立，並且一律取有意義的名稱。
-- 由 hc 啟動的終端機加上 `herdr.space=<id>` label 後會變成視窗中的獨立分頁，只在使用者要求時才加；沒有 label 的子代理不會占用分頁，會列在目前 session 底下。
+- 由 hc 啟動的終端機加上 `herdr.space=<id>` label 後會變成視窗中的獨立分頁，只在使用者要求，或 `HC_TERMINAL_ID` 不屬於目前專案時才加；沒有 label 的子代理不會占用分頁，會列在目前 session 底下。
 - 關閉 pane、tab 或 space 會結束其中的終端機。
 
 ## 錯誤與 exit code
