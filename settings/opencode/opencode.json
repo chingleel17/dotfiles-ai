@@ -1,13 +1,61 @@
 {
   "$schema": "https://opencode.ai/config.json",
-  "plugins": ["envsitter-guard@0.1.1"],
+  "plugins": [
+    "envsitter-guard@0.1.1"
+  ],
   "permissions": [
-    { "action": "shell", "resource": "herdr *", "effect": "allow" },
-    { "action": "shell", "resource": "herdr.exe *", "effect": "allow" },
-    { "action": "shell", "resource": "hc *", "effect": "allow" },
-    { "action": "shell", "resource": "hc.exe *", "effect": "allow" },
-    { "action": "shell", "resource": "~/.agents/skills/herdr/references", "effect": "allow" },
-    { "action": "external_directory", "resource": "~/.secrets/*", "effect": "deny" },
-    { "action": "read", "resource": "~/.secrets/*", "effect": "deny" }
-  ]
+    {
+      "action": "shell",
+      "resource": "herdr *",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "herdr.exe *",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "hc *",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "hc.exe *",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "~/.agents/skills/herdr/references",
+      "effect": "allow"
+    },
+    {
+      "action": "external_directory",
+      "resource": "~/.secrets/*",
+      "effect": "deny"
+    },
+    {
+      "action": "read",
+      "resource": "~/.secrets/*",
+      "effect": "deny"
+    }
+  ],
+  "mcp": {
+    "servers": {
+      "atlassian": {
+        "type": "remote",
+        "url": "https://mcp.atlassian.com/v2/mcp",
+        "disabled": true
+      },
+      "codegraph": {
+        "type": "local",
+        "command": [
+          "codegraph",
+          "serve",
+          "--mcp"
+        ],
+        "disabled": true
+      }
+    }
+  }
 }
